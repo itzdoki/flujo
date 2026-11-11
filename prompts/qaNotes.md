@@ -1,13 +1,13 @@
-# Paso qa-notes
+# Step qa-notes
 
-Escribe el guion de pruebas manuales de {{issueId}}. Va como comentario en la issue de Linear y lo usa una persona para probar en dev.
+Write the manual test script for {{issueId}}. It goes as a comment on the Linear issue and a person uses it to test in dev. Write it in the language the team conventions ask for (see the system prompt).
 
-- **Antes de empezar**: datos, flags, usuario o rol, y en qué entorno.
-- **Pasos**: numerados, cada uno con su resultado esperado.
-- **Casos borde** que vale la pena probar a mano.
-- **Qué no cubren los tests**: UI, integraciones reales, datos de producción.
+- **Before starting**: data, flags, user or role, and in which environment.
+- **Steps**: numbered, each with its expected result.
+- **Edge cases** worth testing by hand.
+- **What the tests do not cover**: UI, real integrations, production data.
 
-Solo lo que aplica a este cambio. Concreto, sin relleno. Markdown que Linear muestre bien.
+Only what applies to this change. Concrete, no filler. Markdown that Linear renders well.
 
 ## Material
 
@@ -23,6 +23,6 @@ Solo lo que aplica a este cambio. Concreto, sin relleno. Markdown que Linear mue
 
 {{commits}}
 
-### Criterios de aceptación ejecutados
+### Acceptance criteria run
 
 {{acceptance}}

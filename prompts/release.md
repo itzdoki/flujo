@@ -1,29 +1,30 @@
-# Paso release: PR de {{repo}}
+# Step release: PR for {{repo}}
 
-Escribe el título y la descripción de la PR, en español.
+Write the title and description of the PR, in the language the team conventions ask for (see the system prompt).
 
-## Título
+## Title
 
-`type(scope): qué cambia, en lenguaje llano ({{issueId}})`. Ejemplos:
+`type(scope): what changes, in plain language ({{issueId}})`. Examples:
 
-- `feat(reports): exporta la base de clientes en xlsx (ENG-913)`
-- `fix(devices): el desbloqueo siempre consulta al servicio de dispositivos antes de responder (ENG-906)`
+- `feat(reports): export the customer base as xlsx (ENG-913)`
+- `fix(devices): unlock always queries the device service before responding (ENG-906)`
 
-## Descripción
+## Description
 
-- Primera línea: `Cierra {{issueId}}.` y una o dos frases de contexto sobre por qué existe este cambio.
-- `## Qué hace`: bullets concretos, con endpoints, clases o archivos en `código`.
-- `## Pruebas`: qué tests se agregaron y qué se corrió, con los resultados de abajo.
-- `## Para revisar`: solo si hay supuestos, desvíos del plan u observaciones abiertas de la revisión automática.
-- Concreto y llano, sin relleno. No agregues pie ni firma.
+- First line: `Closes {{issueId}}.` and one or two sentences of context on why this change exists.
+- `## What it does`: concrete bullets, with endpoints, classes or files in `code`.
+- `## Tests`: which tests were added and what was run, with the results below.
+- `## For review`: only if there are assumptions, deviations from the plan or open observations from the automated review.
+- The first line and the section headings above are the structure, not literal text: write them in the same language as the rest of the description.
+- Concrete and plain, no filler. Do not add a footer or signature.
 
-## Manda el código
+## Send the code
 
-Describe el código como quedó en el diff final, no lo que proponía el spec. Las notas de los implementadores se escribieron antes de los fixes y pueden estar viejas. Si el spec o las notas contradicen el diff, manda el diff: no menciones lo que el diff no muestra.
+Describe the code as it ended up in the final diff, not what the spec proposed. The implementers' notes were written before the fixes and may be stale. If the spec or the notes contradict the diff, the diff wins: do not mention what the diff does not show.
 
-Diff final contra la base, después de aplastar los fixups: `{{diffFile}}`. Léelo antes de escribir.
+Final diff against the base, after squashing the fixups: `{{diffFile}}`. Read it before writing.
 
-Los checks del flujo pasaron sobre la rama final: {{checksPassed}}.
+The flow's checks passed on the final branch: {{checksPassed}}.
 
 ## Material
 
@@ -37,14 +38,14 @@ Ticket: {{issueId}}, {{issueTitle}}
 
 {{commits}}
 
-### Desvíos que reportaron los implementadores
+### Deviations reported by the implementers
 
 {{deviations}}
 
-### Criterios de aceptación ejecutados
+### Acceptance criteria run
 
 {{acceptance}}
 
-### Observaciones abiertas de la revisión automática
+### Open observations from the automated review
 
 {{openFindings}}

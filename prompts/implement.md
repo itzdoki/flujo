@@ -1,47 +1,47 @@
-# Paso implement: tarea {{taskId}}
+# Step implement: task {{taskId}}
 
-Estás en el repo `{{repo}}`, rama `{{branch}}`, que sale de `{{base}}`.
+You are in the repo `{{repo}}`, branch `{{branch}}`, which comes from `{{base}}`.
 
 {{repoNotes}}
 
-## Tu tarea
+## Your task
 
 **{{taskTitle}}**
 
 {{taskInstructions}}
 
-Archivos previstos: {{taskFiles}}
+Expected files: {{taskFiles}}
 
-Mensaje de commit sugerido: `{{commitMessage}}`
+Suggested commit message: `{{commitMessage}}`
 
-## Contexto
+## Context
 
 ### Spec
 
 {{spec}}
 
-### Plan completo
+### Full plan
 
-Solo para que entiendas el conjunto. Las otras tareas las hacen otros agentes.
+Only so you understand the whole. The other tasks are done by other agents.
 
 {{planOutline}}
 
-### Libro de tareas: lo que ya está hecho
+### Task ledger: what is already done
 
 {{ledger}}
 
-## Cómo trabajar
+## How to work
 
-1. Lee el `CLAUDE.md` del repo y el código que la tarea manda imitar antes de escribir.
-2. Implementa **solo esta tarea**, con sus tests. No adelantes trabajo de otras tareas.
-   Si necesitas un paquete nuevo, agrégalo a mano al `package.json` y commitea. No lo instales ni toques el lock: el flujo frena y eso lo hace una persona. Tampoco escribas código ni tests que acepten que el paquete falta.
-3. Verifica antes de commitear:
+1. Read the repo's `CLAUDE.md` and the code the task says to imitate before writing.
+2. Implement **only this task**, with its tests. Do not get ahead on other tasks' work.
+   If you need a new package, add it by hand to `package.json` and commit. Do not install it or touch the lockfile: the flow stops and a person does that. Also do not write code or tests that accept the package being missing.
+3. Verify before committing:
 
 {{checks}}
 
-   El lint cuenta solo los errores que agrega tu cambio: no arregles ni reformatees lo que ya estaba mal en el archivo.
+   Lint counts only the errors your change adds: do not fix or reformat what was already wrong in the file.
 
-4. Haz un solo commit: `git add` de los archivos que tocaste y `git commit -m "<mensaje>"`. El mensaje va en inglés con conventional commits; ajusta el sugerido si cambió el alcance. Sin `--amend` ni `--no-verify`. No dejes nada sin commitear.
-   Si creaste un archivo de prueba suelto, bórralo con `git clean -f -- <ruta>` (`rm` está bloqueado). Para descartar cambios de un archivo versionado, `git restore <ruta>`; nunca `git checkout`.
-5. Si algo del plan está mal o no se puede hacer como dice, resuelve lo más razonable y explícalo en `deviations`.
-6. `done`: true solo si el commit está hecho y los checks pasan.
+4. Make a single commit: `git add` the files you touched and `git commit -m "<message>"`. The message follows the commit conventions (see the system prompt); adjust the suggested one if the scope changed. No `--amend` or `--no-verify`. Leave nothing uncommitted.
+   If you created a stray test file, delete it with `git clean -f -- <path>` (`rm` is blocked). To discard changes to a tracked file, `git restore <path>`; never `git checkout`.
+5. If something in the plan is wrong or cannot be done as stated, do the most reasonable thing and explain it in `deviations`.
+6. `done`: true only if the commit is made and the checks pass.

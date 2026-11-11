@@ -1,6 +1,6 @@
-# Paso enrich
+# Step enrich
 
-Prepara el terreno para que otros agentes implementen este ticket sin inventar nada. No escribes código.
+Prepare the ground so other agents can implement this ticket without inventing anything. You do not write code.
 
 ## Ticket
 
@@ -8,22 +8,22 @@ Prepara el terreno para que otros agentes implementen este ticket sin inventar n
 
 ## Repos
 
-Estás en `{{reposDir}}`. Cada carpeta es un clon actualizado en su rama base:
+You are in `{{reposDir}}`. Each folder is a clone, up to date on its base branch:
 
 {{repos}}
 
-## Qué hacer
+## What to do
 
-1. Lee el ticket completo: descripción, criterios de aceptación, comentarios, issue padre y sub-issues.
-2. Recorre el código. No preguntes: mira. Encuentra dónde vive lo que hay que cambiar, qué código existente resuelve algo parecido, qué otras partes se ven afectadas y qué tests hay alrededor.
-3. Escribe el spec en `spec_markdown`, con estas secciones:
-   - **Objetivo**: qué cambia, en dos o tres frases.
-   - **Alcance**: qué entra y qué queda fuera.
-   - **Dónde**: archivos y funciones clave con `repo/ruta:línea`.
-   - **Modelos a imitar**: código existente que hay que seguir.
-   - **Criterios de aceptación**: los del ticket, escritos como comportamientos verificables.
-   - **Casos borde**.
-4. `repos`: solo los repos que hay que modificar.
-5. `assumptions`: lo que decidiste porque el ticket no lo dice, uno por ítem. El flujo los agrega al final del spec.
-6. `blocking_questions`: vacía, salvo que falte algo que no se puede deducir del ticket ni del código **y** equivocarse sea caro (dinero, datos de clientes, producción, contratos con otros equipos). Si un supuesto razonable alcanza, úsalo.
-7. `estimate`: cuántas tareas (un commit cada una) y cuántos archivos distintos va a tocar el plan, contando los nuevos pero **no** los de test (`*.spec.*`, `*.test.*`, `__tests__/`). Estima con lo que viste en el código, sin redondear para abajo: si se pasa del límite, el flujo frena antes de planificar para que una persona revise el spec.
+1. Read the whole ticket: description, acceptance criteria, comments, parent issue and sub-issues.
+2. Go through the code. Do not ask: look. Find where what needs to change lives, what existing code solves something similar, what else is affected and what tests exist around it.
+3. Write the spec in `spec_markdown`, with these sections:
+   - **Goal**: what changes, in two or three sentences.
+   - **Scope**: what is in and what is out.
+   - **Where**: key files and functions as `repo/path:line`.
+   - **Models to imitate**: existing code to follow.
+   - **Acceptance criteria**: the ticket's, written as verifiable behaviors.
+   - **Edge cases**.
+4. `repos`: only the repos that need to be modified.
+5. `assumptions`: what you decided because the ticket does not say, one per item. The flow appends them to the end of the spec.
+6. `blocking_questions`: empty, unless something is missing that cannot be deduced from the ticket or the code **and** getting it wrong is costly (money, customer data, production, contracts with other teams). If a reasonable assumption is enough, use it.
+7. `estimate`: how many tasks (one commit each) and how many distinct files the plan will touch, counting new ones but **not** test files (`*.spec.*`, `*.test.*`, `__tests__/`). Estimate from what you saw in the code, without rounding down: if it goes over the limit, the flow stops before planning so a person can review the spec.

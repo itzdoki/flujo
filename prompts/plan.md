@@ -1,6 +1,6 @@
-# Paso plan
+# Step plan
 
-Arma el plan que van a ejecutar agentes independientes. Cada uno ve solo su tarea, el spec y lo que ya hicieron los anteriores.
+Build the plan that independent agents will execute. Each one sees only its task, the spec and what the previous ones already did.
 
 ## Ticket
 
@@ -10,36 +10,36 @@ Arma el plan que van a ejecutar agentes independientes. Cada uno ve solo su tare
 
 {{spec}}
 
-## Repos a modificar
+## Repos to modify
 
-Estás en `{{reposDir}}`, con estos clones:
+You are in `{{reposDir}}`, with these clones:
 
 {{repos}}
 
 ## tasks
 
-- Una tarea por cada lógica que se toca. Cada tarea es **un commit** y tiene que compilar sola. Ejemplos de cortes: «DTO + validación», «método de repositorio + spec», «servicio + wiring + specs», «endpoint + spec».
-- En orden de ejecución: una tarea solo puede depender de las anteriores.
+- One task per logical piece touched. Each task is **one commit** and must compile on its own. Examples of cuts: "DTO + validation", "repository method + spec", "service + wiring + specs", "endpoint + spec".
+- In execution order: a task can only depend on the previous ones.
 - `id`: `T1`, `T2`, …
-- `instructions` autosuficientes: qué hacer, en qué archivos, qué código imitar (`ruta:línea`) y qué tests escribir o actualizar.
-- Rutas en `instructions` y `files` relativas a la raíz del repo, sin el nombre del repo adelante: el implementador trabaja dentro del repo.
-- `commit_message` en inglés, conventional commits: `type(scope): summary`.
-- Sin pasos manuales, migraciones contra una base real, deploys ni cambios de infraestructura.
+- Self-sufficient `instructions`: what to do, in which files, what code to imitate (`path:line`) and which tests to write or update.
+- Paths in `instructions` and `files` relative to the repo root, without the repo name in front: the implementer works inside the repo.
+- `commit_message` following the commit conventions (see the system prompt), conventional commits: `type(scope): summary`.
+- No manual steps, migrations against a real database, deploys or infrastructure changes.
 
 ## acceptance
 
-- Un ítem por criterio de aceptación del spec. `id`: `AC1`, `AC2`, …
-- `command` sale con código 0 si y solo si el criterio se cumple. Corre en la raíz del repo indicado y **sin shell**: fuera de comillas, nada de `|`, `&&`, `;`, `$`, `>`, `<` ni backticks. Dentro de un argumento entre comillas van tal cual (p. ej. `-t "alta|baja"` es la regex de jest), pero en una sola línea.
-- Tiene que empezar con alguno de: {{allow}}.
-- Prefiere tests puntuales (la ruta del spec y `-t "nombre del test"`) a la suite entera. Si el test todavía no existe, alguna tarea tiene que escribirlo y sus `instructions` lo dicen, con el nombre exacto del test.
-- Un comando de tests que no corre ningún test cuenta como falla, y con `-t` también cuenta como falla si alguno de los archivos listados no tiene un test con ese nombre. Mejor un ítem por archivo que un `-t` sobre varios.
+- One item per acceptance criterion in the spec. `id`: `AC1`, `AC2`, …
+- `command` exits with code 0 if and only if the criterion is met. It runs at the root of the given repo and **without a shell**: outside quotes, no `|`, `&&`, `;`, `$`, `>`, `<` or backticks. Inside a quoted argument they go as-is (e.g. `-t "create|update"` is jest's regex), but on a single line.
+- It must start with one of: {{allow}}.
+- Prefer targeted tests (the spec's path and `-t "test name"`) over the whole suite. If the test does not exist yet, some task has to write it and its `instructions` say so, with the exact test name.
+- A test command that runs no tests counts as a failure, and with `-t` it also counts as a failure if any of the listed files has no test with that name. Better one item per file than one `-t` over several.
 
-Además, el flujo corre estos checks en cada repo (no hace falta repetirlos como criterios):
+In addition, the flow runs these checks in each repo (no need to repeat them as criteria):
 
 {{checks}}
 
 ## risks
 
-Lo que puede salir mal o lo que una persona debería mirar con atención.
+What can go wrong or what a person should look at carefully.
 
 {{retry}}

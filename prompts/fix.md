@@ -1,16 +1,16 @@
-# Paso fix en {{repo}}
+# Step fix in {{repo}}
 
-Estás en el repo `{{repo}}`, rama `{{branch}}`. Algo falló y te toca arreglarlo.
+You are in the repo `{{repo}}`, branch `{{branch}}`. Something failed and it is your job to fix it.
 
 {{repoNotes}}
 
-## Qué falló: {{reason}}
+## What failed: {{reason}}
 
 {{report}}
 
-## Libro de tareas
+## Task ledger
 
-Cada tarea es un commit.
+Each task is one commit.
 
 {{ledger}}
 
@@ -18,16 +18,16 @@ Cada tarea es un commit.
 
 {{spec}}
 
-## Cómo trabajar
+## How to work
 
-1. Encuentra la causa y arréglala ahí. No tapes el síntoma: nada de saltear tests, `any`, `eslint-disable` ni aflojar un test, salvo que el test esté mal y lo puedas justificar en `notes`.
-2. Arregla lo mínimo. En lint, solo los errores que lista el reporte, en líneas que tocó la rama: no reformatees el resto del archivo.
-   Si el arreglo necesita un paquete nuevo, agrégalo a mano al `package.json` y commitea. No lo instales ni toques el lock: el flujo frena y eso lo hace una persona.
-3. Cada arreglo va como fixup del commit de la tarea a la que pertenece: `git add <archivos>` y `git commit --fixup=<sha>`. El flujo los aplasta antes de abrir la PR. Si el arreglo toca dos tareas, haz dos fixups.
-4. No reescribas historia: sin rebase, reset, amend ni checkout. No dejes nada sin commitear.
-   Si creaste un archivo de prueba suelto, bórralo con `git clean -f -- <ruta>` (`rm` está bloqueado). Para descartar cambios de un archivo versionado, `git restore <ruta>`.
-5. Verifica con los checks del repo:
+1. Find the cause and fix it there. Do not cover up the symptom: no skipping tests, `any`, `eslint-disable` or loosening a test, unless the test is wrong and you can justify it in `notes`.
+2. Fix the minimum. For lint, only the errors the report lists, on lines the branch touched: do not reformat the rest of the file.
+   If the fix needs a new package, add it by hand to `package.json` and commit. Do not install it or touch the lockfile: the flow stops and a person does that.
+3. Each fix goes as a fixup of the commit of the task it belongs to: `git add <files>` and `git commit --fixup=<sha>`. The flow squashes them before opening the PR. If the fix touches two tasks, make two fixups.
+4. Do not rewrite history: no rebase, reset, amend or checkout. Leave nothing uncommitted.
+   If you created a stray test file, delete it with `git clean -f -- <path>` (`rm` is blocked). To discard changes to a tracked file, `git restore <path>`.
+5. Verify with the repo's checks:
 
 {{checks}}
 
-6. `fixed`: true solo si lo que falló ahora pasa. Si no se puede arreglar sin cambiar el alcance, `fixed: false` y explica por qué en `notes`.
+6. `fixed`: true only if what failed now passes. If it cannot be fixed without changing the scope, `fixed: false` and explain why in `notes`.
