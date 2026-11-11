@@ -3,6 +3,8 @@ export type Enrich = {
   repos: string[];
   assumptions: string[];
   blocking_questions: string[];
+  // Opening line of the issue comment that carries the questions, in the team's language. Empty without questions.
+  blocking_intro: string;
   // Estimated plan size, to stop before paying for the plan if it exceeds the limits.
   estimate?: { tasks: number; files: number };
 };
@@ -57,6 +59,7 @@ export function enrichSchema(repos: string[]): object {
     repos: { type: 'array', items: oneOf(repos), minItems: 1 },
     assumptions: strList,
     blocking_questions: strList,
+    blocking_intro: str,
     estimate: obj({ tasks: { type: 'integer', minimum: 1 }, files: { type: 'integer', minimum: 1 } }),
   });
 }

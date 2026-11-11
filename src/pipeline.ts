@@ -210,20 +210,16 @@ async function enrichPhase(run: Run, issue: Issue): Promise<Enrich | undefined> 
     run.write('spec.md', enrich.spec_markdown);
   }
   if (enrich.blocking_questions.length) {
-    await block(run, issue, enrich.blocking_questions);
+    await block(run, issue, enrich.blocking_questions, enrich.blocking_intro ?? '');
     return undefined;
   }
   return enrich;
 }
 
-async function block(run: Run, issue: Issue, questions: string[]): Promise<void> {
-  const body = [
-    '**flujo** needs an answer before continuing:',
-    '',
-    ...questions.map((q, i) => `${i + 1}. ${q}`),
-    '',
-    'Once you answer on this issue, flujo resumes it on the next cycle.',
-  ].join('\n');
+// The opening is written by enrich, in the team's language; the English one is only a fallback.
+async function block(run: Run, issue: Issue, questions: string[], intro: string): Promise<void> {
+  const opening = intro.trim() || '**flujo** needs an answer before continuing. Once you answer on this issue, it resumes on the next cycle.';
+  const body = [opening, '', ...questions.map((q, i) => `${i + 1}. ${q}`)].join('\n');
   if (run.state.local) run.write('blocked.md', body);
   else await comment(issue.id, body);
   run.set({ status: 'blocked', reason: questions.join(' / ') });
@@ -630,7 +626,9 @@ async function qaNotesPhase(ctx: Ctx, results: AcceptanceResult[], repos: string
         acceptance: acceptanceMarkdown(results),
       }),
     });
-    const body = `**flujo** left the PRs as drafts:\n\n${prs}\n\n${qa.markdown.trim()}`;
+    // qa-notes opens with the PR list in the team's language; if a link is missing, it goes on top so none is lost.
+    const urls = Object.values(ctx.run.state.prs);
+    const body = urls.every((u) => qa.markdown.includes(u)) ? qa.markdown.trim() : `${prs}\n\n${qa.markdown.trim()}`;
     ctx.run.write('qa-notes.md', body);
     if (ctx.run.state.local) ctx.run.log('  local mode: the script was left in qa-notes.md, not published');
     else await comment(ctx.issue.id, body);
