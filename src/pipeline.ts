@@ -327,7 +327,7 @@ async function implementTask(ctx: Ctx, plan: Plan, task: Plan['tasks'][number], 
     step: 'implement',
     label: `implement-${task.id}`,
     cwd: repoDir(task.repo),
-    // Sin esto, leer otro repo clonado (p. ej. el dashboard como referencia) cae fuera de la carpeta y se deniega.
+    // Sin esto, leer otro repo clonado (p. ej. otro repo como referencia) cae fuera de la carpeta y se deniega.
     addDirs: [REPOS_DIR],
     tools: WRITE_TOOLS,
     schema: IMPLEMENT,
