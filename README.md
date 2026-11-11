@@ -54,7 +54,7 @@ The only things it publishes: the branch, the draft PR, comments on the issue (q
 
 3. Install dev dependencies: `npm install`.
 
-4. The timer, which takes one issue every 30 minutes:
+4. The timer, which takes one issue every 30 minutes during working hours (Mon, Tue, Thu and Fri 11:00–20:00; Wed 09:00–18:00; the last start is half an hour before closing). The schedule is in `systemd/flujo-poll.timer`:
 
    ```sh
    mkdir -p ~/.config/systemd/user
@@ -73,6 +73,8 @@ The only things it publishes: the branch, the draft PR, comments on the issue (q
 - `node src/cli.ts run ENG-123 --fresh`: archives the previous run and starts from scratch.
 - `node src/cli.ts run X-1 --issue-file issue.json`: local mode. Does not read or write Linear, does not push or open PRs.
 - `node src/cli.ts status [ENG-123]`: status of the runs and their log.
+- `node src/cli.ts watch ENG-123 [--once]`: shows a run as a table (step, model, duration, turns, cost) and refreshes every 5 seconds until it ends. `--once` prints it once.
+- `node src/cli.ts poll`: what the timer runs: takes the next pending issue from Linear.
 
 States: `running`, `blocked` (left questions; resumes when there is new activity on the issue), `paused` (usage limit; resumes on the next cycle), `stopped` (`--until`), `failed` (waits for a person) and `done`.
 
