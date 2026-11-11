@@ -1,40 +1,40 @@
 # flujo
 
-Lleva una issue de Linear hasta PRs en draft. Es un programa en TypeScript que llama a Claude Code en modo headless (`claude -p`) una vez por paso. Cada paso es un proceso nuevo, con su modelo, su esfuerzo y sus herramientas. Los pasos se pasan el trabajo por archivos.
+Takes a Linear issue all the way to draft PRs. It is a TypeScript program that calls Claude Code in headless mode (`claude -p`) once per step. Each step is a fresh process, with its own model, effort and tools. Steps hand work to each other through files.
 
-> La IA computa. El código coordina.
+> AI computes. Code coordinates.
 
-## Pasos
+## Steps
 
-| Fase | Quién | Modelo / esfuerzo | Qué deja |
+| Phase | Who | Model / effort | Output |
 |---|---|---|---|
-| enrich | agente, solo lectura | sonnet / medium | `spec.md` y una estimación de tareas y archivos; o preguntas en Linear si falta algo caro de suponer. Si la estimación se pasa de `planLimits`, frena antes del plan |
-| plan | agente, solo lectura | opus / high | `plan.json`: tareas (una por commit) y criterios de aceptación como comandos |
-| implement | un agente por tarea | sonnet / xhigh | un commit por tarea; después corre el typecheck |
-| check | código | — | typecheck, lint y tests de lo tocado |
-| review | agente, solo lectura | opus / high; las vueltas que verifican fixes, sonnet / high | hallazgos; los `blocker`/`major` vuelven a un agente de fix |
-| qa | código | — | corre los comandos del plan; si fallan, fix y de nuevo |
-| release | agente + código | haiku / high | aplasta los fixups, verifica que cada commit compile solo, push y PR en draft |
-| qaNotes | agente | sonnet / high | guion de pruebas manuales como comentario en la issue |
+| enrich | agent, read-only | sonnet / medium | `spec.md` and an estimate of tasks and files; or questions on Linear if something is too costly to assume. If the estimate exceeds `planLimits`, it stops before the plan |
+| plan | agent, read-only | opus / high | `plan.json`: tasks (one per commit) and acceptance criteria as commands |
+| implement | one agent per task | sonnet / xhigh | one commit per task; then runs the typecheck |
+| check | code | — | typecheck, lint and tests of what was touched |
+| review | agent, read-only | opus / high; rounds that verify fixes, sonnet / high | findings; `blocker`/`major` ones go back to a fix agent |
+| qa | code | — | runs the plan's commands; if they fail, fix and try again |
+| release | agent + code | haiku / high | squashes the fixups, checks that each commit compiles on its own, pushes and opens a draft PR |
+| qaNotes | agent | sonnet / high | manual test script as a comment on the issue |
 
-El que verifica nunca arregla. Cada falla va a un agente de fix (sonnet / high), que la corrige con `git commit --fixup` sobre el commit de su tarea. Hay un tope de rondas (`maxFixRounds`) y, si se pasa, la corrida queda en `failed`.
+The one who verifies never fixes. Every failure goes to a fix agent (sonnet / high), which corrects it with `git commit --fixup` on its task's commit. There is a cap on rounds (`maxFixRounds`); past it, the run ends as `failed`.
 
-Los modelos y los esfuerzos están en `config/flujo.json`. Los repos sobre los que trabaja, con sus comandos, van en `~/.config/flujo/repos.json`, fuera de este repo.
+Models and efforts live in `config/flujo.json`. The repos it works on, with their commands, go in `~/.config/flujo/repos.json`, outside this repo.
 
-## Qué nunca hace
+## What it never does
 
-- Mergear, pasar una PR a ready ni pedir reviewers. Las PRs nacen en draft y ahí quedan.
-- Tocar producción, bases de datos, CLIs de nube ni la red. Hay un deny explícito en cada llamada.
-- Trabajar sobre una rama que ya existe en GitHub.
-- Tocar tus carpetas de `~/Work`. Usa sus propios clones en `~/.local/share/flujo/repos`.
-- Cargar tu `~/.claude/settings.json`. Corre con `--setting-sources project`, así que no hereda tus permisos ni tus hooks.
-- Tomar issues que no estén asignadas a ti.
+- Merge, mark a PR as ready or request reviewers. PRs are born as drafts and stay that way.
+- Touch production, databases, cloud CLIs or the network. Every call has an explicit deny.
+- Work on a branch that already exists on GitHub.
+- Touch your `~/Work` folders. It uses its own clones in `~/.local/share/flujo/repos`.
+- Load your `~/.claude/settings.json`. It runs with `--setting-sources project`, so it does not inherit your permissions or hooks.
+- Take issues that are not assigned to you.
 
-Lo único que publica: la rama, la PR en draft, comentarios en la issue (preguntas o guion de QA) y el estado de la issue. Al tomarla la pasa a In Progress (el primer estado "started" de su equipo), si todavía no había arrancado; al abrir las PRs, a In Review (el estado "started" con "review" en el nombre).
+The only things it publishes: the branch, the draft PR, comments on the issue (questions or QA script) and the issue status. When it takes an issue it moves it to In Progress (its team's first "started" state), if it had not started yet; when it opens the PRs, to In Review (the "started" state with "review" in its name).
 
-## Instalación
+## Installation
 
-1. Crea una API key personal de Linear (Settings → Security & access → Personal API keys) con los permisos Read, Create and update issues (para mover la issue a In Progress y a In Review) y Create comments, y guárdala:
+1. Create a personal Linear API key (Settings → Security & access → Personal API keys) with the Read, Create and update issues (to move the issue to In Progress and In Review) and Create comments permissions, and save it:
 
    ```sh
    mkdir -p ~/.config/flujo
@@ -42,19 +42,19 @@ Lo único que publica: la rama, la PR en draft, comentarios en la issue (pregunt
    chmod 600 ~/.config/flujo/env
    ```
 
-   Opcional: `SLACK_WEBHOOK_URL=...` en el mismo archivo para avisos por Slack. Sin eso avisa con `notify-send`.
+   Optional: `SLACK_WEBHOOK_URL=...` in the same file for Slack notifications. Without it, it notifies with `notify-send`.
 
-2. Declara tus repos copiando el ejemplo y ajustándolo:
+2. Declare your repos by copying the example and adjusting it:
 
    ```sh
    cp config/repos.example.json ~/.config/flujo/repos.json
    ```
 
-   Cada repo lleva su URL, su rama base y los comandos de instalación, typecheck, lint y tests. `{files}` se reemplaza por los archivos que tocó la rama. `notes` entra en el prompt de los pasos que trabajan en ese repo.
+   Each repo has its URL, its base branch and the install, typecheck, lint and test commands. `{files}` is replaced with the files the branch touched. `notes` goes into the prompt of the steps that work on that repo.
 
-3. Instala dependencias de desarrollo: `npm install`.
+3. Install dev dependencies: `npm install`.
 
-4. El timer, que toma una issue cada 30 minutos:
+4. The timer, which takes one issue every 30 minutes:
 
    ```sh
    mkdir -p ~/.config/systemd/user
@@ -63,27 +63,27 @@ Lo único que publica: la rama, la PR en draft, comentarios en la issue (pregunt
    systemctl --user enable --now flujo-poll.timer
    ```
 
-   Para que corra con la sesión cerrada (pero la compu prendida): `loginctl enable-linger $USER`.
+   To keep it running with the session closed (but the computer on): `loginctl enable-linger $USER`.
 
-## Uso
+## Usage
 
-- **Dejarle una tarea**: asígnate la issue y ponle la etiqueta `flujo`.
-- `node src/cli.ts run ENG-123`: corre una issue a mano. Retoma donde quedó.
-- `node src/cli.ts run ENG-123 --until plan`: se detiene después de una fase. Sirve para revisar el spec y el plan antes de dejarlo implementar.
-- `node src/cli.ts run ENG-123 --fresh`: archiva la corrida anterior y empieza de cero.
-- `node src/cli.ts run X-1 --issue-file issue.json`: modo local. No lee ni escribe Linear, no pushea ni abre PRs.
-- `node src/cli.ts status [ENG-123]`: estado de las corridas y su log.
+- **Hand it a task**: assign the issue to yourself and add the `flujo` label.
+- `node src/cli.ts run ENG-123`: runs an issue by hand. Resumes where it left off.
+- `node src/cli.ts run ENG-123 --until plan`: stops after a phase. Useful to review the spec and the plan before letting it implement.
+- `node src/cli.ts run ENG-123 --fresh`: archives the previous run and starts from scratch.
+- `node src/cli.ts run X-1 --issue-file issue.json`: local mode. Does not read or write Linear, does not push or open PRs.
+- `node src/cli.ts status [ENG-123]`: status of the runs and their log.
 
-Estados: `running`, `blocked` (dejó preguntas; se retoma cuando hay actividad nueva en la issue), `paused` (límite de uso; se retoma en el siguiente ciclo), `stopped` (`--until`), `failed` (espera a una persona) y `done`.
+States: `running`, `blocked` (left questions; resumes when there is new activity on the issue), `paused` (usage limit; resumes on the next cycle), `stopped` (`--until`), `failed` (waits for a person) and `done`.
 
-Todo queda en `~/.local/share/flujo/runs/<ISSUE>/`: el estado, el log, el spec, el plan, los diffs, la revisión, los resultados de aceptación y cada llamada al modelo con su prompt y su costo (`calls/`).
+Everything is kept in `~/.local/share/flujo/runs/<ISSUE>/`: the state, the log, the spec, the plan, the diffs, the review, the acceptance results and every model call with its prompt and cost (`calls/`).
 
-## Cada error se corrige una vez
+## Every mistake is fixed once
 
-Cuando un paso se equivoca, no corrijas solo el código: agrega una lección al paso que falló.
+When a step gets something wrong, do not just fix the code: add a lesson to the step that failed.
 
 ```sh
-node src/cli.ts lesson implement "En api los repositorios nuevos van con su spec de integración, no solo unitario"
+node src/cli.ts lesson implement "In api, new repositories come with their integration spec, not just unit tests"
 ```
 
-La lección queda en `lessons/<paso>.md` y entra en el prompt de ese paso en todas las corridas siguientes. Si un problema se repite, el arreglo va en el prompt (`prompts/`) o en el código del flujo.
+The lesson is saved in `lessons/<step>.md` and goes into that step's prompt on every following run. If a problem keeps coming back, the fix goes in the prompt (`prompts/`) or in the flujo code.
