@@ -19,6 +19,19 @@ Takes a Linear issue all the way to draft PRs. It is a TypeScript program that c
 
 The one who verifies never fixes. Every failure goes to a fix agent (sonnet / high), which corrects it with `git commit --fixup` on its task's commit. There is a cap on rounds (`maxFixRounds`); past it, the run ends as `failed`.
 
+Lint only counts the errors the branch adds: errors that were already in the base branch are left as they are. Acceptance commands from the plan must start with one of the prefixes in `acceptanceAllow` (`config/flujo.json`); anything else is sent back to the plan.
+
+### Brakes
+
+A run stops as `stopped` and notifies when a person needs to look first:
+
+- **Size**: if enrich's estimate or the plan exceeds `planLimits` (tasks, or files not counting tests), it stops before the plan or before implementing. Running `node src/cli.ts run <ISSUE>` by hand counts as reviewed and continues.
+- **Lockfile**: if the branch changes `dependencies`, `devDependencies` or `optionalDependencies` without touching the lockfile, it stops after the task, after the fix or in check. To continue, update the lockfile in flujo's clone (for example `pnpm install --lockfile-only`), commit it as a fixup and run the issue again.
+
+### Generated files
+
+Files a repo generates with a script (an inventory, an index) are not left to the model. Each repo can declare `generate` commands with their commit message; flujo runs them in check and before squashing the fixups, and commits the result.
+
 Models and efforts live in `config/flujo.json`. The repos it works on, with their commands, go in `~/.config/flujo/repos.json`, outside this repo.
 
 ## What it never does
@@ -42,7 +55,7 @@ The only things it publishes: the branch, the draft PR, comments on the issue (q
    chmod 600 ~/.config/flujo/env
    ```
 
-   Optional: `SLACK_WEBHOOK_URL=...` in the same file for Slack notifications. Without it, it notifies with `notify-send`.
+   Optional: `SLACK_WEBHOOK_URL=...` in the same file to also get notifications on Slack. Desktop notifications go through `notify-send`. It notifies when a run starts, finishes, leaves questions, hits a brake, pauses for the usage limit or fails, and when flujo itself crashes.
 
 2. Declare your repos by copying the example and adjusting it:
 
@@ -50,7 +63,7 @@ The only things it publishes: the branch, the draft PR, comments on the issue (q
    cp config/repos.example.json ~/.config/flujo/repos.json
    ```
 
-   Each repo has its URL, its base branch and the install, typecheck, lint and test commands. `{files}` is replaced with the files the branch touched. `notes` goes into the prompt of the steps that work on that repo.
+   Each repo has its URL, its base branch and the install, typecheck, lint and test commands. `{files}` is replaced with the files the branch touched. `notes` goes into the prompt of the steps that work on that repo. `generate` is optional (see [Generated files](#generated-files)).
 
 3. Install dev dependencies: `npm install`.
 
@@ -74,7 +87,7 @@ The only things it publishes: the branch, the draft PR, comments on the issue (q
 - `node src/cli.ts run X-1 --issue-file issue.json`: local mode. Does not read or write Linear, does not push or open PRs.
 - `node src/cli.ts status [ENG-123]`: status of the runs and their log.
 - `node src/cli.ts watch ENG-123 [--once]`: shows a run as a table (step, model, duration, turns, cost) and refreshes every 5 seconds until it ends. `--once` prints it once.
-- `node src/cli.ts poll`: what the timer runs: takes the next pending issue from Linear.
+- `node src/cli.ts poll`: what the timer runs: takes the next pending issue from Linear. Only one flujo runs at a time; if another is running, it exits.
 
 States: `running`, `blocked` (left questions; resumes when there is new activity on the issue), `paused` (usage limit; resumes on the next cycle), `stopped` (`--until`), `failed` (waits for a person) and `done`.
 
