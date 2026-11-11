@@ -14,7 +14,7 @@
     "typecheck": "npm run typecheck",
     "lint": "npx eslint {files}",
     "test": "npx vitest related {files} --run --passWithNoTests",
-    "notes": "Frontend en React. Los componentes nuevos van con su story."
+    "notes": "React frontend. New components come with their story."
   },
   "legacy": {
     "url": "https://github.com/acme/legacy.git",
@@ -22,6 +22,6 @@
     "install": "npm ci",
     "test": "npm test",
     "generate": [{ "cmd": "node scripts/build-inventory.js", "commit": "docs: regenerate the inventory" }],
-    "notes": "JavaScript legacy. Solo lo que el ticket pida explícitamente."
+    "notes": "Legacy JavaScript. Only what the ticket explicitly asks for."
   }
 }
