@@ -18,11 +18,11 @@ export type RunState = {
   status: RunStatus;
   phase: string;
   reason?: string;
-  // Corrida con --issue-file: no comenta en Linear, no pushea ni abre PRs.
+  // Run with --issue-file: does not comment on Linear, push or open PRs.
   local: boolean;
-  // Último --until pedido a mano; el timer lo respeta al retomar una pausa.
+  // Last --until given by hand; the timer honors it when resuming a pause.
   until?: string;
-  // El freno por tamaño la detuvo; la próxima corrida a mano cuenta como plan revisado.
+  // The size brake stopped it; the next manual run counts as a reviewed plan.
   sizeHold?: boolean;
   bigPlanOk?: boolean;
   startedAt: string;
@@ -37,7 +37,7 @@ export type RunState = {
   qaPosted: boolean;
 };
 
-// Todo lo de una corrida vive en ~/.local/share/flujo/runs/<ISSUE>/ para poder retomarla y auditarla.
+// Everything about a run lives in ~/.local/share/flujo/runs/<ISSUE>/ so it can be resumed and audited.
 export class Run {
   readonly dir: string;
   state: RunState;
@@ -78,7 +78,7 @@ export class Run {
     return new Run(dir, state);
   }
 
-  // --fresh no borra: archiva la corrida anterior para no perder sus logs.
+  // --fresh does not delete: it archives the previous run so its logs are kept.
   static archive(issue: string): void {
     const dir = Run.dirFor(issue);
     if (existsSync(dir)) renameSync(dir, `${dir}.${new Date().toISOString().replaceAll(':', '-')}`);

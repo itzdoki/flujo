@@ -4,7 +4,7 @@ import { config, CONVENTIONS_FILE, ROOT, type StepName } from './config.ts';
 import type { Run } from './run.ts';
 import { sh, tail } from './sh.ts';
 
-// Prohibido para todos los pasos. Deny gana sobre cualquier allow, incluido el que traiga un repo clonado.
+// Forbidden for all steps. Deny wins over any allow, including one that comes with a cloned repo.
 const DENY = [
   'Bash(git push:*)',
   'Bash(git rebase:*)',
@@ -32,7 +32,7 @@ const DENY = [
   'Agent',
 ];
 
-// Las CLIs propias de cada equipo (su nube, su base) van en FLUJO_EXTRA_DENY del env, separadas por coma.
+// Each team's own CLIs (its cloud, its database) go in FLUJO_EXTRA_DENY in the env, comma-separated.
 function extraDeny(): string[] {
   return (process.env.FLUJO_EXTRA_DENY ?? '')
     .split(',')
@@ -41,7 +41,7 @@ function extraDeny(): string[] {
     .map((cmd) => `Bash(${cmd}:*)`);
 }
 
-// Las convenciones del equipo (idioma, estilo) viven fuera del repo, como repos.json.
+// The team's conventions (language, style) live outside the repo, like repos.json.
 function basePrompt(): string {
   const base = readFileSync(join(ROOT, 'prompts', '_base.md'), 'utf8');
   return existsSync(CONVENTIONS_FILE) ? `${base}\n${readFileSync(CONVENTIONS_FILE, 'utf8')}` : base;
@@ -74,9 +74,9 @@ export const WRITE_TOOLS = [
   'Bash(git add:*)',
   'Bash(git rm:*)',
   'Bash(git mv:*)',
-  // Descartar cambios de un archivo sin `git checkout --`, que también cambia de rama y por eso está en DENY.
+  // Discard changes to a file without `git checkout --`, which can also switch branches and is therefore in DENY.
   'Bash(git restore:*)',
-  // Borrar un archivo nuevo sin commitear: `rm` no está permitido, y el `--` deja afuera `-d` y `-x`.
+  // Delete a new uncommitted file: `rm` is not allowed, and the `--` rules out `-d` and `-x`.
   'Bash(git clean -f --:*)',
   'Bash(git commit:*)',
   'Bash(npx tsc:*)',
@@ -93,7 +93,7 @@ export const WRITE_TOOLS = [
 ];
 
 export class AgentError extends Error {
-  // Límite de uso o sobrecarga: la corrida queda en pausa y el próximo poll la retoma.
+  // Usage limit or overload: the run is paused and the next poll resumes it.
   readonly limit: boolean;
 
   constructor(message: string, limit: boolean) {
@@ -125,7 +125,7 @@ type AgentOpts = {
 
 const LIMIT_RE = /usage limit|rate limit|limit reached|429|529|overloaded/i;
 
-// Un paso = un proceso nuevo de Claude Code que no recuerda nada del anterior.
+// One step = a new Claude Code process that remembers nothing from the previous one.
 export async function agent<T>(opts: AgentOpts): Promise<T> {
   const step = config().steps[opts.step];
   const args = [
@@ -134,7 +134,7 @@ export async function agent<T>(opts: AgentOpts): Promise<T> {
     '--effort', step.effort,
     '--output-format', 'json',
     '--json-schema', JSON.stringify(opts.schema),
-    // Sin settings de usuario: no hereda sus permisos ni sus hooks.
+    // No user settings: it does not inherit their permissions or hooks.
     '--setting-sources', 'project',
     '--strict-mcp-config',
     '--permission-mode', 'dontAsk',
@@ -147,8 +147,8 @@ export async function agent<T>(opts: AgentOpts): Promise<T> {
 
   opts.run.log(`→ ${opts.label} (${step.model}/${step.effort})`);
   const started = Date.now();
-  // Caché de 5 min y no la de 1 h que pone la suscripción: cada turno la renueva y ningún paso queda quieto 5 min,
-  // así que la de 1 h solo cuesta más al escribirla (2× contra 1,25×).
+  // 5-minute cache, not the 1-hour one the subscription sets: every turn renews it and no step sits idle for 5 minutes,
+  // so the 1-hour cache only costs more to write (2× vs 1.25×).
   const env = { ...process.env, CLAUDE_CODE_PROMPT_CACHE_TTL: process.env.CLAUDE_CODE_PROMPT_CACHE_TTL ?? '5m' };
   const res = await sh('claude', args, { cwd: opts.cwd, input: opts.prompt, timeoutMs: step.timeoutMin * 60_000, env });
 
@@ -170,15 +170,15 @@ export async function agent<T>(opts: AgentOpts): Promise<T> {
   });
   if (parsed?.total_cost_usd) opts.run.addCost(parsed.total_cost_usd);
 
-  if (res.code === 124) throw new AgentError(`${opts.label}: se pasó de ${step.timeoutMin} min`, false);
+  if (res.code === 124) throw new AgentError(`${opts.label}: exceeded ${step.timeoutMin} min`, false);
   if (!parsed || parsed.is_error || parsed.subtype !== 'success' || parsed.structured_output === undefined) {
     const msg = parsed?.result ?? tail(res.stderr || res.stdout, 1500);
     throw new AgentError(`${opts.label}: ${msg}`, LIMIT_RE.test(msg));
   }
 
   const secs = Math.round((Date.now() - started) / 1000);
-  opts.run.log(`← ${opts.label} ${secs}s, ${parsed.num_turns ?? '?'} turnos, US$${(parsed.total_cost_usd ?? 0).toFixed(2)}`);
+  opts.run.log(`← ${opts.label} ${secs}s, ${parsed.num_turns ?? '?'} turns, US$${(parsed.total_cost_usd ?? 0).toFixed(2)}`);
   const denied = (parsed.permission_denials ?? []).map((d) => d.tool_input?.command ?? d.tool_name ?? '?');
-  if (denied.length) opts.run.log(`  denegado: ${denied.join(' | ')}`);
+  if (denied.length) opts.run.log(`  denied: ${denied.join(' | ')}`);
   return parsed.structured_output as T;
 }

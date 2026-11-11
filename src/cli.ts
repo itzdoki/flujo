@@ -10,15 +10,15 @@ import { watch } from './watch.ts';
 
 if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
-const USAGE = `uso:
-  flujo run <ISSUE> [--until <fase>] [--fresh] [--issue-file <issue.json>]
+const USAGE = `usage:
+  flujo run <ISSUE> [--until <phase>] [--fresh] [--issue-file <issue.json>]
   flujo poll
   flujo status [ISSUE]
   flujo watch <ISSUE> [--once]
-  flujo lesson <paso> "<lección>"
+  flujo lesson <step> "<lesson>"
 
-fases: ${PHASES.join(', ')}
-pasos: enrich, plan, implement, fix, review, release, qaNotes`;
+phases: ${PHASES.join(', ')}
+steps: enrich, plan, implement, fix, review, release, qaNotes`;
 
 function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(name);
@@ -29,7 +29,7 @@ function status(id?: string): void {
   if (id) {
     const state = Run.peek(id);
     if (!state) {
-      console.log(`no hay corrida de ${id}`);
+      console.log(`no run for ${id}`);
       return;
     }
     console.log(JSON.stringify(state, null, 2));
@@ -38,7 +38,7 @@ function status(id?: string): void {
     return;
   }
   const runs = Run.all();
-  if (!runs.length) console.log('no hay corridas todavía');
+  if (!runs.length) console.log('no runs yet');
   for (const s of runs) {
     const detail = s.reason ?? Object.values(s.prs).join(' ');
     console.log(
@@ -61,7 +61,7 @@ async function main(): Promise<void> {
       const id = args[0]?.toUpperCase();
       if (!id || id.startsWith('--')) throw new Error(USAGE);
       const until = flag(args, '--until');
-      if (until && !PHASES.includes(until as Phase)) throw new Error(`fase desconocida: ${until}\n\n${USAGE}`);
+      if (until && !PHASES.includes(until as Phase)) throw new Error(`unknown phase: ${until}\n\n${USAGE}`);
       await withLock(async () => {
         if (args.includes('--fresh')) Run.archive(id);
         await runIssue(id, { until: until as Phase | undefined, issueFile: flag(args, '--issue-file') });
@@ -84,7 +84,7 @@ async function main(): Promise<void> {
       const [step, ...text] = args;
       if (!step || !text.length) throw new Error(USAGE);
       addLesson(step, text.join(' '));
-      console.log(`lección agregada a lessons/${step}.md`);
+      console.log(`lesson added to lessons/${step}.md`);
       break;
     }
     default:
@@ -97,6 +97,6 @@ main().catch(async (err: unknown) => {
   const msg = err instanceof Error ? err.message : String(err);
   console.error(msg);
   process.exitCode = 1;
-  // Los errores de uso se ven en la terminal; lo que se cae corriendo solo, se avisa.
-  if (msg !== USAGE && !msg.endsWith(USAGE)) await notify('flujo se cayó', msg.slice(0, 300), 'critical');
+  // Usage errors show in the terminal; a crash during an unattended run sends a notification.
+  if (msg !== USAGE && !msg.endsWith(USAGE)) await notify('flujo crashed', msg.slice(0, 300), 'critical');
 });

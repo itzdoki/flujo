@@ -13,13 +13,13 @@ function alive(pid: number): boolean {
   }
 }
 
-// Una corrida a la vez: cuida los límites de la suscripción y los clones compartidos.
+// One run at a time: protects the subscription limits and the shared clones.
 export async function withLock(fn: () => Promise<void>): Promise<boolean> {
   mkdirSync(DATA_DIR, { recursive: true });
   if (existsSync(LOCK)) {
     const pid = Number(readFileSync(LOCK, 'utf8'));
     if (pid && alive(pid)) {
-      console.log(`flujo ya está corriendo (pid ${pid})`);
+      console.log(`flujo is already running (pid ${pid})`);
       return false;
     }
     rmSync(LOCK, { force: true });

@@ -3,7 +3,7 @@ export type Enrich = {
   repos: string[];
   assumptions: string[];
   blocking_questions: string[];
-  // Tamaño estimado del plan, para frenar antes de pagar el plan si se pasa de los límites.
+  // Estimated plan size, to stop before paying for the plan if it exceeds the limits.
   estimate?: { tasks: number; files: number };
 };
 

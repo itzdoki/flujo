@@ -1,7 +1,7 @@
 import { repoConfig, repoDir } from './config.ts';
 import { exec, sh } from './sh.ts';
 
-// Siempre en draft y sin reviewers: el pase a review lo decide una persona.
+// Always draft and with no reviewers: a person decides when it goes to review.
 export async function openDraftPr(repo: string, branch: string, title: string, body: string): Promise<string> {
   const cwd = repoDir(repo);
   const existing = await sh('gh', ['pr', 'list', '--head', branch, '--state', 'all', '--json', 'url', '--jq', '.[0].url'], { cwd });

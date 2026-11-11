@@ -18,7 +18,7 @@ export async function syncRepo(repo: string): Promise<void> {
   else await git(repo, 'fetch', '--quiet', '--prune', 'origin');
 }
 
-// Los clones son del flujo: descartar restos de un intento cortado no pisa trabajo de nadie.
+// The clones belong to flujo: discarding leftovers from an interrupted attempt does not overwrite anyone's work.
 export async function resetWorkTree(repo: string): Promise<void> {
   await git(repo, 'reset', '--hard', '--quiet');
   await git(repo, 'clean', '-fdq');
@@ -44,7 +44,7 @@ export async function prepareBranch(repo: string, branch: string): Promise<void>
 const LOCKFILES = ['pnpm-lock.yaml', 'package-lock.json'];
 const DEP_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies'];
 
-// Reinstala solo si cambió el lockfile desde la última instalación.
+// Reinstalls only if the lockfile changed since the last install.
 export async function installDeps(repo: string): Promise<void> {
   const dir = repoDir(repo);
   const locks = LOCKFILES.map((f) => join(dir, f)).filter((f) => existsSync(f));
@@ -55,7 +55,7 @@ export async function installDeps(repo: string): Promise<void> {
   const stamp = join(dir, '.git', 'flujo-install');
   if (existsSync(stamp) && readFileSync(stamp, 'utf8') === digest) return;
   const res = await bash(repoConfig(repo).install, { cwd: dir, timeoutMs: 20 * 60_000 });
-  if (res.code !== 0) throw new Error(`install de ${repo} falló:\n${tail(res.stdout + res.stderr, 3000)}`);
+  if (res.code !== 0) throw new Error(`install of ${repo} failed:\n${tail(res.stdout + res.stderr, 3000)}`);
   writeFileSync(stamp, digest);
 }
 
@@ -83,7 +83,7 @@ export async function mergeBase(repo: string): Promise<string> {
   return (await git(repo, 'merge-base', 'HEAD', baseRef(repo))).trim();
 }
 
-// undefined si el archivo no existía en ese commit.
+// undefined if the file did not exist in that commit.
 export async function fileAt(repo: string, sha: string, path: string): Promise<string | undefined> {
   const res = await sh('git', ['show', `${sha}:${path}`], { cwd: repoDir(repo) });
   return res.code === 0 ? res.stdout : undefined;
@@ -93,7 +93,7 @@ export async function changedFiles(repo: string): Promise<string[]> {
   return lines(await git(repo, 'diff', '--name-only', '--diff-filter=ACMR', `${baseRef(repo)}...HEAD`));
 }
 
-// nombre → «campo rango»: pasar un paquete de devDependencies a dependencies también cambia el lock.
+// name → "field range": moving a package from devDependencies to dependencies also changes the lock.
 function depEntries(text: string | undefined): Map<string, string> {
   const pkg = text === undefined ? {} : (JSON.parse(text) as Record<string, Record<string, string> | undefined>);
   const entries = new Map<string, string>();
@@ -101,7 +101,7 @@ function depEntries(text: string | undefined): Map<string, string> {
   return entries;
 }
 
-// Las dependencias que la rama cambió en algún package.json sin tocar el lock. undefined si no hay nada que actualizar.
+// The dependencies the branch changed in some package.json without touching the lock. undefined if there is nothing to update.
 export async function depsWithoutLock(repo: string): Promise<{ lock: string; deps: string[] } | undefined> {
   const lock = LOCKFILES.find((f) => existsSync(join(repoDir(repo), f)));
   if (!lock) return undefined;
@@ -138,7 +138,7 @@ export async function checkoutBranch(repo: string, branch: string): Promise<void
   await git(repo, 'checkout', '--quiet', branch);
 }
 
-// Aplasta los `fixup!` en el commit de su tarea para que quede un commit por lógica.
+// Squashes the `fixup!` commits into their task commit so there is one commit per logical change.
 export async function autosquash(repo: string): Promise<void> {
   const cwd = repoDir(repo);
   const base = (await git(repo, 'merge-base', 'HEAD', baseRef(repo))).trim();
@@ -148,7 +148,7 @@ export async function autosquash(repo: string): Promise<void> {
   });
   if (res.code !== 0) {
     await sh('git', ['rebase', '--abort'], { cwd });
-    throw new Error(`autosquash en ${repo} falló:\n${tail(res.stdout + res.stderr, 2000)}`);
+    throw new Error(`autosquash in ${repo} failed:\n${tail(res.stdout + res.stderr, 2000)}`);
   }
 }
 

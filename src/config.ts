@@ -9,7 +9,7 @@ export const DATA_DIR =
 export const REPOS_DIR = join(DATA_DIR, 'repos');
 export const RUNS_DIR = join(DATA_DIR, 'runs');
 export const ENV_FILE = join(homedir(), '.config', 'flujo', 'env');
-// Los repos de cada uno viven fuera del repo de flujo: ver config/repos.example.json.
+// Each user's repos live outside the flujo repo: see config/repos.example.json.
 export const REPOS_FILE = join(homedir(), '.config', 'flujo', 'repos.json');
 export const CONVENTIONS_FILE = join(homedir(), '.config', 'flujo', 'conventions.md');
 
@@ -17,16 +17,16 @@ export type RepoConfig = {
   url: string;
   base: string;
   install: string;
-  // {files} se reemplaza por los archivos de código que tocó la rama; sin archivos, el comando no corre.
+  // {files} is replaced by the code files the branch touched; with no files, the command does not run.
   typecheck?: string;
   lint?: string;
   test?: string;
   notes?: string;
-  // Archivos que el repo genera desde el código: los corre el flujo, no el modelo, y commitea lo que cambie.
+  // Files the repo generates from code: flujo runs these, not the model, and commits whatever changes.
   generate?: { cmd: string; commit: string }[];
 };
 
-// `reviewRecheck` usa el prompt de `review`: solo cambia el modelo de la vuelta que verifica los fixes.
+// `reviewRecheck` uses the `review` prompt: only the model changes for the round that verifies the fixes.
 export type StepName = 'enrich' | 'plan' | 'implement' | 'fix' | 'review' | 'reviewRecheck' | 'release' | 'qaNotes';
 
 export type StepConfig = { model: string; effort: string; timeoutMin: number };
@@ -35,7 +35,7 @@ export type Config = {
   linearLabel: string;
   maxFixRounds: number;
   reviewRounds: number;
-  // Un plan más grande que esto se detiene antes de implementar hasta que una persona lo revise. Los tests no cuentan como archivos.
+  // A plan bigger than this stops before implementing until a person reviews it. Tests do not count as files.
   planLimits: { maxTasks: number; maxFiles: number };
   acceptanceAllow: string[];
   steps: Record<StepName, StepConfig>;
@@ -55,7 +55,7 @@ export function config(): Config {
 
 export function repoConfig(name: string): RepoConfig {
   const repo = config().repos[name];
-  if (!repo) throw new Error(`repo desconocido: ${name} (los repos van en ${REPOS_FILE})`);
+  if (!repo) throw new Error(`unknown repo: ${name} (repos go in ${REPOS_FILE})`);
   return repo;
 }
 

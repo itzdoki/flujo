@@ -22,7 +22,7 @@ const MAX_LINES_PER_RULE = 15;
 type EslintMessage = { ruleId: string | null; severity: number; line: number; message: string };
 type EslintFile = { filePath: string; messages: EslintMessage[] };
 
-// undefined si la salida no se puede leer: eso nunca cuenta como pasar.
+// undefined if the output cannot be read: that never counts as a pass.
 async function eslintJson(repo: string, args: string[], input?: string): Promise<EslintFile[] | undefined> {
   const res = await sh('npx', ['eslint', '--format', 'json', ...args], {
     cwd: repoDir(repo),
@@ -43,10 +43,10 @@ function errorsByRule(messages: EslintMessage[]): Map<string, number> {
   return counts;
 }
 
-// Solo cuentan los errores que agrega la rama. Lo que ya estaba mal en la base no se toca: reformatearlo ensucia el diff.
+// Only errors the branch adds count. What was already wrong on the base is left alone: reformatting it pollutes the diff.
 async function lintNewErrors(repo: string, files: string[]): Promise<CheckResult> {
   const head = await eslintJson(repo, files);
-  if (!head) return { ok: false, report: '### lint: no se pudo leer la salida de eslint' };
+  if (!head) return { ok: false, report: '### lint: could not read the eslint output' };
   const base = await mergeBase(repo);
   const problems: string[] = [];
   for (const file of head) {
@@ -63,13 +63,13 @@ async function lintNewErrors(repo: string, files: string[]): Promise<CheckResult
         .filter((m) => (m.ruleId ?? 'parse') === rule)
         .slice(0, MAX_LINES_PER_RULE)
         .map((m) => `  - ${path}:${m.line} ${m.message}`);
-      problems.push(`- ${path}: \`${rule}\` pasó de ${had} a ${count} error(es). Los nuevos están entre estas líneas:\n${lines.join('\n')}`);
+      problems.push(`- ${path}: \`${rule}\` went from ${had} to ${count} error(s). The new ones are among these lines:\n${lines.join('\n')}`);
     }
   }
   if (!problems.length) return { ok: true, report: '' };
   return {
     ok: false,
-    report: `### lint: errores nuevos de la rama\n\nArregla solo estos, en las líneas que tocó la rama. Los que ya estaban en la base quedan como están.\n\n${problems.join('\n')}`,
+    report: `### lint: new errors from the branch\n\nFix only these, on the lines the branch touched. The ones already on the base stay as they are.\n\n${problems.join('\n')}`,
   };
 }
 
@@ -101,23 +101,23 @@ export function checksMarkdown(repo: string): string {
   const rows = kinds
     .filter((k) => cfg[k])
     .map((k) => {
-      const cmd = `- ${k}: \`${cfg[k]!.replace('{files}', '<archivos que tocó la rama>')}\``;
-      return k === 'lint' && ESLINT.test(cfg[k]!) ? `${cmd} (solo cuentan los errores que agrega la rama)` : cmd;
+      const cmd = `- ${k}: \`${cfg[k]!.replace('{files}', '<files the branch touched>')}\``;
+      return k === 'lint' && ESLINT.test(cfg[k]!) ? `${cmd} (only errors the branch adds count)` : cmd;
     });
-  return rows.length ? rows.join('\n') : '- (este repo no tiene checks configurados)';
+  return rows.length ? rows.join('\n') : '- (this repo has no checks configured)';
 }
 
-// Regla del equipo: cada commit compila solo. Se verifica después de aplastar los fixups.
+// Team rule: every commit compiles on its own. Checked after squashing the fixups.
 export async function verifyEachCommit(repo: string): Promise<CheckResult> {
   if (!repoConfig(repo).typecheck) return { ok: true, report: '' };
   const branch = await currentBranch(repo);
   const shas = await branchCommits(repo);
   try {
-    // El último commit es la rama completa, que ya pasó todos los checks.
+    // The last commit is the whole branch, which already passed all checks.
     for (const sha of shas.slice(0, -1)) {
       await checkoutDetached(repo, sha);
       const res = await repoChecks(repo, ['typecheck']);
-      if (!res.ok) return { ok: false, report: `El commit ${sha.slice(0, 8)} no compila solo.\n\n${res.report}` };
+      if (!res.ok) return { ok: false, report: `Commit ${sha.slice(0, 8)} does not compile on its own.\n\n${res.report}` };
     }
   } finally {
     await checkoutBranch(repo, branch);

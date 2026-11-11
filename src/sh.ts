@@ -4,7 +4,7 @@ export type ShResult = { code: number; stdout: string; stderr: string };
 
 type ShOpts = { cwd?: string; input?: string; timeoutMs?: number; env?: NodeJS.ProcessEnv };
 
-// Sin shell: los argumentos llegan tal cual al proceso.
+// No shell: arguments reach the process as they are.
 export function sh(cmd: string, args: string[], opts: ShOpts = {}): Promise<ShResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, args, { cwd: opts.cwd, env: opts.env ?? process.env });
@@ -16,10 +16,10 @@ export function sh(cmd: string, args: string[], opts: ShOpts = {}): Promise<ShRe
     child.on('error', reject);
     child.on('close', (code, signal) => {
       if (timer) clearTimeout(timer);
-      // 124 es la convención de timeout(1) para "lo mataron por tiempo".
+      // 124 is the timeout(1) convention for "killed for taking too long".
       resolve({ code: code ?? (signal ? 124 : 1), stdout, stderr });
     });
-    // Si el proceso termina antes de leer stdin, escribirle da EPIPE: sin este handler tumba al orquestador entero.
+    // If the process exits before reading stdin, writing to it raises EPIPE: without this handler it takes down the whole orchestrator.
     child.stdin.on('error', () => undefined);
     child.stdin.end(opts.input ?? '');
   });
@@ -31,7 +31,7 @@ export async function exec(cmd: string, args: string[], opts: ShOpts = {}): Prom
   return res.stdout;
 }
 
-// Solo para comandos de config/flujo.json, que escribimos nosotros. Lo que propone un agente va por sh().
+// Only for commands from config/flujo.json, which we write ourselves. Anything an agent proposes goes through sh().
 export function bash(script: string, opts: ShOpts = {}): Promise<ShResult> {
   return sh('bash', ['-c', script], opts);
 }

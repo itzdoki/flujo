@@ -4,8 +4,8 @@ import { sh, tail } from './sh.ts';
 
 export type AcceptanceResult = Acceptance & { exit: number; output: string };
 
-// Los comandos los escribe el agente del plan: se corren sin shell y solo si empiezan con un prefijo permitido.
-// Dentro de comillas no hay nada que interpretar: un `-t "a|b"` llega a jest como la regex `a|b`.
+// The commands are written by the plan agent: they run without a shell and only if they start with an allowed prefix.
+// Inside quotes there is nothing to interpret: a `-t "a|b"` reaches jest as the regex `a|b`.
 const SHELL_CHARS = /[;&|`$<>\\]/;
 const LINE_BREAK = /[\n\r]/;
 const QUOTED = /"[^"]*"|'[^']*'/g;
@@ -39,18 +39,18 @@ export function splitCommand(cmd: string): string[] | undefined {
 }
 
 export function commandProblem(cmd: string, allow: string[]): string | undefined {
-  if (LINE_BREAK.test(cmd) || SHELL_CHARS.test(cmd.replace(QUOTED, ''))) return `\`${cmd}\` usa caracteres de shell`;
+  if (LINE_BREAK.test(cmd) || SHELL_CHARS.test(cmd.replace(QUOTED, ''))) return `\`${cmd}\` uses shell characters`;
   const argv = splitCommand(cmd);
-  if (!argv?.length) return `\`${cmd}\` tiene comillas sin cerrar o está vacío`;
+  if (!argv?.length) return `\`${cmd}\` has unclosed quotes or is empty`;
   const ok = allow.some((prefix) => prefix.split(' ').every((word, i) => argv[i] === word));
-  return ok ? undefined : `\`${cmd}\` no empieza con un comando permitido`;
+  return ok ? undefined : `\`${cmd}\` does not start with an allowed command`;
 }
 
 const TEST_RUNNERS = [['npx', 'jest'], ['npx', 'vitest'], ['npm', 'test'], ['npm', 'run', 'test'], ['pnpm', 'test'], ['node', '--test']];
 
 const ANSI = /\x1b\[[0-9;]*m/g;
 
-// jest: «Tests:       3 passed, 3 total» · vitest: «      Tests  3 passed (3)» · node --test: «ℹ pass 3» o «# pass 3».
+// jest: "Tests:       3 passed, 3 total" · vitest: "      Tests  3 passed (3)" · node --test: "ℹ pass 3" or "# pass 3".
 function passedCount(text: string): number | undefined {
   const summary = text.match(/^\s*Tests:?\s+(.+)$/m);
   if (summary) return Number(summary[1].match(/(\d+) passed/)?.[1] ?? 0);
@@ -58,16 +58,16 @@ function passedCount(text: string): number | undefined {
   return node ? Number(node[1]) : undefined;
 }
 
-// Un exit 0 de un runner de tests no alcanza: con un -t que no coincide, jest saltea todo y sale con 0.
+// Exit 0 from a test runner is not enough: with a -t that matches nothing, jest skips everything and exits 0.
 export function silentPass(argv: string[], output: string): string | undefined {
   if (!TEST_RUNNERS.some((prefix) => prefix.every((word, i) => argv[i] === word))) return undefined;
   const text = output.replace(ANSI, '');
   const passed = passedCount(text);
-  if (passed === undefined) return 'no se pudo leer cuántos tests corrieron';
-  if (passed === 0) return 'no corrió ningún test';
+  if (passed === undefined) return 'could not read how many tests ran';
+  if (passed === 0) return 'no tests ran';
   const filtered = argv.some((a) => a === '-t' || a.startsWith('--testNamePattern'));
   const skipped = text.match(/^\s*Test (?:Suites|Files):?.*?(\d+) skipped/m);
-  if (filtered && skipped && Number(skipped[1]) > 0) return `${skipped[1]} archivo(s) no tienen ningún test con ese nombre`;
+  if (filtered && skipped && Number(skipped[1]) > 0) return `${skipped[1]} file(s) have no test with that name`;
   return undefined;
 }
 
@@ -85,7 +85,7 @@ export async function runAcceptance(items: Acceptance[]): Promise<AcceptanceResu
     results.push({
       ...item,
       exit: silent ? 1 : res.code,
-      output: tail(silent ? `${output}\n\n[flujo] cuenta como falla: ${silent}` : output, 4000),
+      output: tail(silent ? `${output}\n\n[flujo] counts as a failure: ${silent}` : output, 4000),
     });
   }
   return results;
