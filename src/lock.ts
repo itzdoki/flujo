@@ -24,7 +24,14 @@ export async function withLock(fn: () => Promise<void>): Promise<boolean> {
     }
     rmSync(LOCK, { force: true });
   }
-  writeFileSync(LOCK, String(process.pid), { flag: 'wx' });
+  try {
+    writeFileSync(LOCK, String(process.pid), { flag: 'wx' });
+  } catch (err) {
+    // Another run took the lock between the check above and this write.
+    if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+    console.log('flujo is already running');
+    return false;
+  }
   try {
     await fn();
   } finally {
