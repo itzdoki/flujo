@@ -8,16 +8,20 @@ export type AcceptanceResult = Acceptance & { exit: number; output: string };
 // Inside quotes there is nothing to interpret: a `-t "a|b"` reaches jest as the regex `a|b`.
 const SHELL_CHARS = /[;&|`$<>\\]/;
 const LINE_BREAK = /[\n\r]/;
-const QUOTED = /"[^"]*"|'[^']*'/g;
+// Inside double quotes `\"` and `\\` are escapes, as in a shell; single quotes have none.
+const QUOTED = /"(?:[^"\\]|\\.)*"|'[^']*'/g;
 
 export function splitCommand(cmd: string): string[] | undefined {
   const argv: string[] = [];
   let cur = '';
   let quote: string | null = null;
   let started = false;
-  for (const ch of cmd.trim()) {
+  const chars = [...cmd.trim()];
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
     if (quote) {
-      if (ch === quote) quote = null;
+      if (quote === '"' && ch === '\\' && (chars[i + 1] === '"' || chars[i + 1] === '\\')) cur += chars[++i];
+      else if (ch === quote) quote = null;
       else cur += ch;
       continue;
     }
