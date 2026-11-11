@@ -37,9 +37,9 @@ Models and efforts live in `config/flujo.json`. The repos it works on, with thei
 ## What it never does
 
 - Merge, mark a PR as ready or request reviewers. PRs are born as drafts and stay that way.
-- Touch production, databases, cloud CLIs or the network. Every call has an explicit deny.
+- Touch production, databases, cloud CLIs or the network. Every call has an explicit deny: git commands that rewrite history or switch branches, `gh`, network tools and the common cloud and database CLIs. Add your own with `FLUJO_EXTRA_DENY` (see [Installation](#installation)).
 - Work on a branch that already exists on GitHub.
-- Touch your `~/Work` folders. It uses its own clones in `~/.local/share/flujo/repos`.
+- Touch your working copies. It uses its own clones in `~/.local/share/flujo/repos`.
 - Load your `~/.claude/settings.json`. It runs with `--setting-sources project`, so it does not inherit your permissions or hooks.
 - Take issues that are not assigned to you.
 
@@ -55,7 +55,10 @@ The only things it publishes: the branch, the draft PR, comments on the issue (q
    chmod 600 ~/.config/flujo/env
    ```
 
-   Optional: `SLACK_WEBHOOK_URL=...` in the same file to also get notifications on Slack. Desktop notifications go through `notify-send`. It notifies when a run starts, finishes, leaves questions, hits a brake, pauses for the usage limit or fails, and when flujo itself crashes.
+   Optional, in the same file:
+
+   - `FLUJO_EXTRA_DENY=cmd1,cmd2`: more shell commands the agents may never run, such as your own cloud or deploy CLI.
+   - `SLACK_WEBHOOK_URL=...` to also get notifications on Slack. Desktop notifications go through `notify-send`. It notifies when a run starts, finishes, leaves questions, hits a brake, pauses for the usage limit or fails, and when flujo itself crashes.
 
 2. Declare your repos by copying the example and adjusting it:
 
@@ -65,13 +68,19 @@ The only things it publishes: the branch, the draft PR, comments on the issue (q
 
    Each repo has its URL, its base branch and the install, typecheck, lint and test commands. `{files}` is replaced with the files the branch touched. `notes` goes into the prompt of the steps that work on that repo. `generate` is optional (see [Generated files](#generated-files)).
 
-3. Install dev dependencies: `npm install`.
+3. Optional: your team's conventions (languages, style). They are appended to every step's prompt and override the defaults in `prompts/_base.md`, which are English everywhere:
 
-4. The timer, which takes one issue every 30 minutes during working hours (Mon, Tue, Thu and Fri 11:00–20:00; Wed 09:00–18:00; the last start is half an hour before closing). The schedule is in `systemd/flujo-poll.timer`:
+   ```sh
+   cp config/conventions.example.md ~/.config/flujo/conventions.md
+   ```
+
+4. Install dev dependencies: `npm install`.
+
+5. The timer, which takes one issue every 30 minutes. `systemd/flujo-poll.timer` comes with an example schedule (weekdays, working hours): edit `OnCalendar` to your hours. `systemd/flujo-poll.service` assumes flujo lives in `~/Work/flujo`: adjust `WorkingDirectory` if you cloned it elsewhere.
 
    ```sh
    mkdir -p ~/.config/systemd/user
-   ln -sf ~/Work/flujo/systemd/flujo-poll.{service,timer} ~/.config/systemd/user/
+   ln -sf "$PWD"/systemd/flujo-poll.{service,timer} ~/.config/systemd/user/
    systemctl --user daemon-reload
    systemctl --user enable --now flujo-poll.timer
    ```
