@@ -1,5 +1,5 @@
 [Unit]
-Description=flujo: toma la siguiente issue de Linear con la etiqueta del flujo
+Description=flujo: picks up the next Linear issue with the flujo label
 After=network-online.target
 
 [Service]

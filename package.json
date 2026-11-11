@@ -2,7 +2,7 @@
   "name": "flujo",
   "private": true,
   "type": "module",
-  "description": "Orquestador que lleva issues de Linear a PRs en draft llamando a Claude Code en modo headless",
+  "description": "Orchestrator that takes Linear issues to draft PRs by calling Claude Code in headless mode",
   "engines": {
     "node": ">=24"
   },

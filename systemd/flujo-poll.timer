@@ -1,8 +1,8 @@
 [Unit]
-Description=flujo cada 30 minutos, en horario de trabajo
+Description=flujo every 30 minutes, during working hours
 
 [Timer]
-# Lunes, martes, jueves y viernes de 11 a 20; miércoles de 9 a 18. El último arranque es media hora antes del cierre.
+# Monday, Tuesday, Thursday and Friday from 11 to 20; Wednesday from 9 to 18. The last start is half an hour before closing.
 OnCalendar=Mon,Tue,Thu,Fri *-*-* 11..19:00,30:00
 OnCalendar=Wed *-*-* 09..17:00,30:00
 
