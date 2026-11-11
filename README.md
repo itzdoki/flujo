@@ -16,6 +16,7 @@ Takes a Linear issue all the way to draft PRs. It is a TypeScript program that c
 | qa | code | — | runs the plan's commands; if they fail, fix and try again |
 | release | agent + code | haiku / high | squashes the fixups, checks that each commit compiles on its own, pushes and opens a draft PR |
 | qaNotes | agent | sonnet / high | manual test script as a comment on the issue |
+| ci | code | — | waits up to 30 minutes for the PRs' GitHub checks and notifies if one fails; it does not fix the published PR |
 
 The one who verifies never fixes. Every failure goes to a fix agent (sonnet / high), which corrects it with `git commit --fixup` on its task's commit. There is a cap on rounds (`maxFixRounds`); past it, the run ends as `failed`.
 
@@ -58,7 +59,7 @@ The only things it publishes: the branch, the draft PR, comments on the issue (q
    Optional, in the same file:
 
    - `FLUJO_EXTRA_DENY=cmd1,cmd2`: more shell commands the agents may never run, such as your own cloud or deploy CLI.
-   - `SLACK_WEBHOOK_URL=...` to also get notifications on Slack. Desktop notifications go through `notify-send`. It notifies when a run starts, finishes, leaves questions, hits a brake, pauses for the usage limit or fails, and when flujo itself crashes.
+   - `SLACK_WEBHOOK_URL=...` to also get notifications on Slack. Desktop notifications go through `notify-send`. It notifies when a run starts, finishes, leaves questions, hits a brake, pauses for the usage limit or fails, when a PR's CI fails, and when flujo itself crashes.
 
 2. Declare your repos by copying the example and adjusting it:
 

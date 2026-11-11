@@ -4,7 +4,7 @@ import { agent, AgentError, READ_TOOLS, WRITE_TOOLS } from './claude.ts';
 import { BRANCH_CHECKS, checksMarkdown, repoChecks, verifyEachCommit, type CheckResult } from './checks.ts';
 import { config, repoConfig, repoDir, REPOS_DIR } from './config.ts';
 import * as git from './git.ts';
-import { openDraftPr } from './github.ts';
+import { openDraftPr, waitForCi } from './github.ts';
 import { comment, getIssue, issueMarkdown, markInReview, markStarted, queuedIssues, type Issue } from './linear.ts';
 import { notify } from './notify.ts';
 import { prompt } from './prompts.ts';
@@ -129,9 +129,32 @@ async function pipeline(run: Run, opts: RunOpts): Promise<void> {
     const moved = await markInReview(issue);
     if (moved) run.log(`issue moved to ${moved}`);
   }
+  const ciFailed = await watchCi(ctx);
   run.set({ status: 'done', phase: 'done' });
   run.log(`✓ done${prs.length ? `: ${prs.join(' ')}` : ' (local mode, nothing published)'}`);
-  await notify(`${issue.identifier} done`, prs.length ? prs.join('\n') : 'local mode: nothing published');
+  if (!ciFailed) await notify(`${issue.identifier} done`, prs.length ? prs.join('\n') : 'local mode: nothing published');
+}
+
+// The PR is already published: a red CI is reported, not fixed. Returns true if some PR failed.
+async function watchCi(ctx: Ctx): Promise<boolean> {
+  let anyFailed = false;
+  for (const [repo, url] of Object.entries(ctx.run.state.prs)) {
+    ctx.run.log(`waiting for CI on ${url}`);
+    const ci = await waitForCi(repo, url);
+    const id = ctx.issue.identifier;
+    if (ci.status === 'pass') ctx.run.log(`  CI passed: ${repo}`);
+    else if (ci.status === 'none') ctx.run.log(`  no CI checks reported for ${repo}`);
+    else if (ci.status === 'timeout') {
+      ctx.run.log(`  CI still running for ${repo}; stopped waiting`);
+      await notify(`${id}: CI still running`, `${url}\nflujo stopped waiting; check it on GitHub`, 'low');
+    } else {
+      anyFailed = true;
+      const lines = ci.failed.map((c) => `- ${c.name}: ${c.link}`).join('\n');
+      ctx.run.log(`  ✗ CI failed on ${repo}:\n${lines}`);
+      await notify(`${id}: CI failed`, `${url}\n${lines}`.slice(0, 300), 'critical');
+    }
+  }
+  return anyFailed;
 }
 
 function enter(ctx: Ctx, phase: string): void {
