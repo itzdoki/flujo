@@ -11,6 +11,7 @@ export const RUNS_DIR = join(DATA_DIR, 'runs');
 export const ENV_FILE = join(homedir(), '.config', 'flujo', 'env');
 // Los repos de cada uno viven fuera del repo de flujo: ver config/repos.example.json.
 export const REPOS_FILE = join(homedir(), '.config', 'flujo', 'repos.json');
+export const CONVENTIONS_FILE = join(homedir(), '.config', 'flujo', 'conventions.md');
 
 export type RepoConfig = {
   url: string;

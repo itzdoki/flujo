@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { config, ROOT, type StepName } from './config.ts';
+import { config, CONVENTIONS_FILE, ROOT, type StepName } from './config.ts';
 import type { Run } from './run.ts';
 import { sh, tail } from './sh.ts';
 
@@ -39,6 +39,12 @@ function extraDeny(): string[] {
     .map((cmd) => cmd.trim())
     .filter(Boolean)
     .map((cmd) => `Bash(${cmd}:*)`);
+}
+
+// Las convenciones del equipo (idioma, estilo) viven fuera del repo, como repos.json.
+function basePrompt(): string {
+  const base = readFileSync(join(ROOT, 'prompts', '_base.md'), 'utf8');
+  return existsSync(CONVENTIONS_FILE) ? `${base}\n${readFileSync(CONVENTIONS_FILE, 'utf8')}` : base;
 }
 
 export const READ_TOOLS = [
@@ -135,7 +141,7 @@ export async function agent<T>(opts: AgentOpts): Promise<T> {
     '--no-session-persistence',
     '--allowedTools', opts.tools.join(','),
     '--disallowedTools', [...DENY, ...extraDeny()].join(','),
-    '--append-system-prompt', readFileSync(join(ROOT, 'prompts', '_base.md'), 'utf8'),
+    '--append-system-prompt', basePrompt(),
   ];
   for (const dir of opts.addDirs ?? []) args.push('--add-dir', dir);
 
