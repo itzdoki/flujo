@@ -38,7 +38,14 @@ type RunOpts = { until?: Phase; issueFile?: string; resume?: boolean };
 
 type Ctx = { run: Run; issue: Issue; spec: string; branch: string; until?: Phase };
 
-class StopHere extends Error {}
+// `planned`: the run reached the phase asked with --until; nothing needs fixing.
+class StopHere extends Error {
+  readonly planned: boolean;
+  constructor(message: string, planned = false) {
+    super(message);
+    this.planned = planned;
+  }
+}
 
 const unique = <T>(items: T[]) => [...new Set(items)];
 
@@ -76,7 +83,8 @@ export async function runIssue(id: string, opts: RunOpts = {}): Promise<void> {
       run.set({ status: 'stopped', reason: err.message });
       run.log(`■ ${err.message}`);
       // The size brake already notified with its own message.
-      if (!run.state.sizeHold) await notify(`${id}: stopped`, err.message);
+      if (err.planned) await notify(`${id}: reached ${run.state.phase}`, err.message, 'low');
+      else if (!run.state.sizeHold) await notify(`${id}: stopped`, err.message);
       return;
     }
     const limit = err instanceof AgentError && err.limit;
@@ -132,7 +140,9 @@ function enter(ctx: Ctx, phase: string): void {
 }
 
 function leave(ctx: Ctx, phase: Phase): void {
-  if (ctx.until === phase) throw new StopHere(`stopped after ${phase} (--until)`);
+  if (ctx.until === phase) {
+    throw new StopHere(`reached ${phase} as asked (--until); run \`node src/cli.ts run ${ctx.issue.identifier}\` to continue`, true);
+  }
 }
 
 async function loadIssue(run: Run, issueFile?: string): Promise<Issue> {
