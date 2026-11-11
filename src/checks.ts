@@ -1,6 +1,7 @@
 import { relative } from 'node:path';
 import { repoConfig, repoDir } from './config.ts';
 import {
+  baseRef,
   branchCommits,
   changedFiles,
   checkoutBranch,
@@ -11,7 +12,10 @@ import {
 } from './git.ts';
 import { bash, sh, shellQuote, tail } from './sh.ts';
 
-export type CheckKind = 'typecheck' | 'lint' | 'test';
+export type CheckKind = 'typecheck' | 'lint' | 'test' | 'ci';
+
+// Everything a branch must pass before review, QA and release.
+export const BRANCH_CHECKS: CheckKind[] = ['typecheck', 'lint', 'test', 'ci'];
 
 export type CheckResult = { ok: boolean; report: string };
 
@@ -78,6 +82,15 @@ export async function repoChecks(repo: string, kinds: CheckKind[]): Promise<Chec
   const files = (await changedFiles(repo)).filter((f) => CODE_FILE.test(f));
   const failures: string[] = [];
   for (const kind of kinds) {
+    if (kind === 'ci') {
+      for (const cmd of (cfg.ci ?? []).map((c) => c.replaceAll('{base}', baseRef(repo)))) {
+        const res = await bash(cmd, { cwd: repoDir(repo), timeoutMs: 20 * 60_000, env: { ...process.env, CI: 'true' } });
+        if (res.code !== 0) {
+          failures.push(`### ci: \`${cmd}\` (exit ${res.code})\n\n\`\`\`\n${tail(`${res.stdout}\n${res.stderr}`.trim())}\n\`\`\``);
+        }
+      }
+      continue;
+    }
     const template = cfg[kind];
     if (!template) continue;
     if (template.includes('{files}') && !files.length) continue;
@@ -97,13 +110,14 @@ export async function repoChecks(repo: string, kinds: CheckKind[]): Promise<Chec
 
 export function checksMarkdown(repo: string): string {
   const cfg = repoConfig(repo);
-  const kinds: CheckKind[] = ['typecheck', 'lint', 'test'];
-  const rows = kinds
+  const kinds = ['typecheck', 'lint', 'test'] as const;
+  const rows: string[] = kinds
     .filter((k) => cfg[k])
     .map((k) => {
       const cmd = `- ${k}: \`${cfg[k]!.replace('{files}', '<files the branch touched>')}\``;
       return k === 'lint' && ESLINT.test(cfg[k]!) ? `${cmd} (only errors the branch adds count)` : cmd;
     });
+  for (const cmd of cfg.ci ?? []) rows.push(`- ci: \`${cmd}\``);
   return rows.length ? rows.join('\n') : '- (this repo has no checks configured)';
 }
 

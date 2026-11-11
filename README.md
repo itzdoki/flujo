@@ -11,7 +11,7 @@ Takes a Linear issue all the way to draft PRs. It is a TypeScript program that c
 | enrich | agent, read-only | sonnet / medium | `spec.md` and an estimate of tasks and files; or questions on Linear if something is too costly to assume. If the estimate exceeds `planLimits`, it stops before the plan |
 | plan | agent, read-only | opus / high | `plan.json`: tasks (one per commit) and acceptance criteria as commands |
 | implement | one agent per task | sonnet / xhigh | one commit per task; then runs the typecheck |
-| check | code | — | typecheck, lint and tests of what was touched |
+| check | code | — | typecheck, lint and tests of what was touched, plus the repo's `ci` commands |
 | review | agent, read-only | opus / high; rounds that verify fixes, sonnet / high | findings; `blocker`/`major` ones go back to a fix agent |
 | qa | code | — | runs the plan's commands; if they fail, fix and try again |
 | release | agent + code | haiku / high | squashes the fixups, checks that each commit compiles on its own, pushes and opens a draft PR |
@@ -66,7 +66,7 @@ The only things it publishes: the branch, the draft PR, comments on the issue (q
    cp config/repos.example.json ~/.config/flujo/repos.json
    ```
 
-   Each repo has its URL, its base branch and the install, typecheck, lint and test commands. `{files}` is replaced with the files the branch touched. `notes` goes into the prompt of the steps that work on that repo. `generate` is optional (see [Generated files](#generated-files)).
+   Each repo has its URL, its base branch and the install, typecheck, lint and test commands. `{files}` is replaced with the files the branch touched. `notes` goes into the prompt of the steps that work on that repo. `generate` is optional (see [Generated files](#generated-files)). `ci` is optional too: commands that otherwise only your CI runs (a ratchet, a pipeline-only rule). flujo runs them with the other branch checks, so a failure goes to the fix agent before the PR exists; `{base}` is replaced with the base branch ref, such as `origin/develop`.
 
 3. Optional: your team's conventions (languages, style). They are appended to every step's prompt and override the defaults in `prompts/_base.md`, which are English everywhere:
 

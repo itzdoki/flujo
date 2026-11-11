@@ -14,6 +14,7 @@
     "typecheck": "npm run typecheck",
     "lint": "npx eslint {files}",
     "test": "npx vitest related {files} --run --passWithNoTests",
+    "ci": ["! git diff --name-only --diff-filter=A {base}...HEAD | grep -E '^src/.*\\.jsx$'"],
     "notes": "React frontend. New components come with their story."
   },
   "legacy": {

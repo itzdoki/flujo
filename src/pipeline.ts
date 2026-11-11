@@ -1,7 +1,7 @@
 import { readFileSync, rmSync } from 'node:fs';
 import { runAcceptance, commandProblem, type AcceptanceResult } from './acceptance.ts';
 import { agent, AgentError, READ_TOOLS, WRITE_TOOLS } from './claude.ts';
-import { checksMarkdown, repoChecks, verifyEachCommit, type CheckResult } from './checks.ts';
+import { BRANCH_CHECKS, checksMarkdown, repoChecks, verifyEachCommit, type CheckResult } from './checks.ts';
 import { config, repoConfig, repoDir, REPOS_DIR } from './config.ts';
 import * as git from './git.ts';
 import { openDraftPr } from './github.ts';
@@ -371,7 +371,7 @@ async function checkPhase(ctx: Ctx, repos: string[]): Promise<void> {
   for (const repo of repos) {
     await lockBrake(ctx, repo);
     await regenerate(ctx, repo);
-    await ensureGreen(ctx, repo, 'the branch checks fail', () => repoChecks(repo, ['typecheck', 'lint', 'test']));
+    await ensureGreen(ctx, repo, 'the branch checks fail', () => repoChecks(repo, BRANCH_CHECKS));
   }
   leave(ctx, 'check');
 }
@@ -489,7 +489,7 @@ async function reviewPhase(ctx: Ctx, plan: Plan, repos: string[]): Promise<Findi
       const report = blocking.filter((f) => f.repo === repo).map(findingLine).join('\n');
       await fixAgent(ctx, repo, 'the code review found problems', report);
       await ensureGreen(ctx, repo, 'the checks fail after fixing the review', () =>
-        repoChecks(repo, ['typecheck', 'lint', 'test']),
+        repoChecks(repo, BRANCH_CHECKS),
       );
     }
     // If there is no round left, this appears in the PR as "fixed without re-review".
@@ -517,7 +517,7 @@ async function qaPhase(ctx: Ctx, plan: Plan): Promise<AcceptanceResult[]> {
         .join('\n\n');
       await fixAgent(ctx, repo, 'acceptance criteria that fail', report);
       await ensureGreen(ctx, repo, 'the checks fail after fixing the acceptance', () =>
-        repoChecks(repo, ['typecheck', 'lint', 'test']),
+        repoChecks(repo, BRANCH_CHECKS),
       );
     }
     results = await runAcceptance(plan.acceptance);

@@ -22,6 +22,9 @@ export type RepoConfig = {
   lint?: string;
   test?: string;
   notes?: string;
+  // Checks that otherwise only CI runs (a ratchet, a lint rule of the pipeline): flujo runs them with the
+  // other branch checks. Run with bash; {base} becomes the base branch ref (e.g. origin/develop).
+  ci?: string[];
   // Files the repo generates from code: flujo runs these, not the model, and commits whatever changes.
   generate?: { cmd: string; commit: string }[];
 };
