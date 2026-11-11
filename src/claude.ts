@@ -14,10 +14,15 @@ const DENY = [
   'Bash(git stash:*)',
   'Bash(git commit --amend:*)',
   'Bash(gh:*)',
-  'Bash(cpln:*)',
+  'Bash(aws:*)',
   'Bash(gcloud:*)',
-  'Bash(mariadb:*)',
+  'Bash(az:*)',
+  'Bash(kubectl:*)',
+  'Bash(psql:*)',
   'Bash(mysql:*)',
+  'Bash(mariadb:*)',
+  'Bash(mongosh:*)',
+  'Bash(redis-cli:*)',
   'Bash(curl:*)',
   'Bash(wget:*)',
   'Bash(ssh:*)',
@@ -26,6 +31,15 @@ const DENY = [
   'WebSearch',
   'Agent',
 ];
+
+// Las CLIs propias de cada equipo (su nube, su base) van en FLUJO_EXTRA_DENY del env, separadas por coma.
+function extraDeny(): string[] {
+  return (process.env.FLUJO_EXTRA_DENY ?? '')
+    .split(',')
+    .map((cmd) => cmd.trim())
+    .filter(Boolean)
+    .map((cmd) => `Bash(${cmd}:*)`);
+}
 
 export const READ_TOOLS = [
   'Read',
@@ -120,7 +134,7 @@ export async function agent<T>(opts: AgentOpts): Promise<T> {
     '--permission-mode', 'dontAsk',
     '--no-session-persistence',
     '--allowedTools', opts.tools.join(','),
-    '--disallowedTools', DENY.join(','),
+    '--disallowedTools', [...DENY, ...extraDeny()].join(','),
     '--append-system-prompt', readFileSync(join(ROOT, 'prompts', '_base.md'), 'utf8'),
   ];
   for (const dir of opts.addDirs ?? []) args.push('--add-dir', dir);
