@@ -139,17 +139,45 @@ export async function checkoutBranch(repo: string, branch: string): Promise<void
 }
 
 // Squashes the `fixup!` commits into their task commit so there is one commit per logical change.
-export async function autosquash(repo: string): Promise<void> {
-  const cwd = repoDir(repo);
-  const base = (await git(repo, 'merge-base', 'HEAD', baseRef(repo))).trim();
+// false = some fixup did not apply on its task's commit (a later task touched the same lines):
+// then the fixups stay where they are as their own `fix:` commits, with the same final tree.
+export async function autosquash(repo: string): Promise<boolean> {
+  return squashFixups(repoDir(repo), (await git(repo, 'merge-base', 'HEAD', baseRef(repo))).trim());
+}
+
+export async function squashFixups(cwd: string, base: string): Promise<boolean> {
   const res = await sh('git', ['rebase', '--quiet', '--interactive', '--autosquash', base], {
     cwd,
     env: { ...process.env, GIT_SEQUENCE_EDITOR: 'true' },
   });
-  if (res.code !== 0) {
-    await sh('git', ['rebase', '--abort'], { cwd });
-    throw new Error(`autosquash in ${repo} failed:\n${tail(res.stdout + res.stderr, 2000)}`);
+  if (res.code === 0) return true;
+  await sh('git', ['rebase', '--abort'], { cwd });
+  await keepFixupsInPlace(cwd, base);
+  return false;
+}
+
+// Replays the commits in the same order (so nothing can conflict) and only rewords the fixups.
+// The branch moves only at the end: if anything fails it stays as it was.
+async function keepFixupsInPlace(cwd: string, base: string): Promise<void> {
+  const run = (...args: string[]) => exec('git', args, { cwd });
+  const branch = (await run('rev-parse', '--abbrev-ref', 'HEAD')).trim();
+  const shas = lines(await run('rev-list', '--reverse', `${base}..HEAD`));
+  await run('checkout', '--quiet', '--detach', base);
+  for (const sha of shas) {
+    await run('cherry-pick', '--quiet', '--allow-empty', sha);
+    const message = (await run('log', '-1', '--format=%B')).trimEnd();
+    if (message.startsWith('fixup! ')) await run('commit', '--amend', '--quiet', '--allow-empty', '-m', fixupAsFix(message));
   }
+  await run('checkout', '--quiet', '-B', branch);
+}
+
+// `fixup! feat(scope): summary` → `fix(scope): review follow-up to summary`, keeping the body.
+export function fixupAsFix(message: string): string {
+  const [subject = '', ...body] = message.split('\n');
+  const target = subject.replace(/^(fixup! )+/, '');
+  const conventional = /^\w+(\([^)]*\))?!?: (.+)$/.exec(target);
+  const fixed = conventional ? `fix${conventional[1] ?? ''}: review follow-up to ${conventional[2]}` : `fix: review follow-up to ${target}`;
+  return [fixed, ...body].join('\n');
 }
 
 export async function push(repo: string, branch: string): Promise<void> {

@@ -555,7 +555,7 @@ async function releasePhase(ctx: Ctx, results: AcceptanceResult[], openFindings:
     if (!ctx.run.state.pushed.includes(repo)) {
       // The review fixes may have left what was generated in check out of date.
       await regenerate(ctx, repo);
-      await git.autosquash(repo);
+      if (!(await git.autosquash(repo))) ctx.run.log(`  ${repo}: a fixup did not apply on its task's commit, so the fixups stay as their own fix: commits`);
       const each = await verifyEachCommit(repo);
       if (!each.ok) throw new Error(`${repo}: ${tail(each.report, 1500)}`);
     }
