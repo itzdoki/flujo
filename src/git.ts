@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { repoConfig, repoDir } from './config.ts';
 import { bash, exec, sh, tail } from './sh.ts';
@@ -20,7 +20,13 @@ export async function syncRepo(repo: string): Promise<void> {
 
 // The clones belong to flujo: discarding leftovers from an interrupted attempt does not overwrite anyone's work.
 export async function resetWorkTree(repo: string): Promise<void> {
-  await git(repo, 'reset', '--hard', '--quiet');
+  try {
+    await git(repo, 'reset', '--hard', '--quiet');
+  } catch {
+    // A broken index (pointing to objects that do not exist, APP-324 16/11) blocks the reset: rebuild it from HEAD.
+    rmSync(join(repoDir(repo), '.git', 'index'), { force: true });
+    await git(repo, 'reset', '--hard', '--quiet');
+  }
   await git(repo, 'clean', '-fdq');
 }
 
