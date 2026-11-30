@@ -16,7 +16,7 @@ const check = (bucket: string) => ({ name: bucket, bucket, link: '' });
 function snap(patch: Partial<PrSnapshot> = {}): PrSnapshot {
   return {
     repo: 'o/r', number: 1, url: 'u', title: 't', body: '', author: 'dev', base: 'main', head: 'h2',
-    headCommittedAt: '2026-01-01T09:00:00Z', mergeable: 'MERGEABLE', commits: ['h1', 'h2'],
+    headCommittedAt: '2026-01-01T09:00:00Z', mergeable: 'MERGEABLE', isDraft: false, commits: ['h1', 'h2'],
     reviews: [], comments: [], checks: [], ...patch,
   };
 }

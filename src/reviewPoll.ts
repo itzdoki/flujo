@@ -19,6 +19,7 @@ type Prepared = { worktree: string; diff: string; since?: string; sinceSha?: str
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const pad = (n: number) => String(n).padStart(2, '0');
 const key = (pr: PrSnapshot) => `${pr.repo}#${pr.number}`;
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const indent = (text: string) => (text.trim() ? text.trim().split('\n').map((l) => `    ${l}`).join('\n') : '    (no text)');
 
 export function renderPrBlock(pr: PrSnapshot, owner: string, gate: CiGate, files: Prepared): string {
@@ -81,8 +82,12 @@ export async function reviewPoll(opts: { dry?: boolean; now?: Date } = {}): Prom
   const all: PrSnapshot[] = [];
   try {
     owner = await ghLogin();
-    for (const author of cfg.authors.filter((a) => a !== owner)) {
-      for (const p of await searchOpenPrs(cfg.org, author)) all.push(await snapshot(cfg.org, p.repo, p.number));
+    for (const author of cfg.authors.filter((a) => !same(a, owner))) {
+      for (const p of await searchOpenPrs(cfg.org, author)) {
+        const pr = await snapshot(cfg.org, p.repo, p.number);
+        // The search index lags: the fresh data decides drafts, and the owner never reviews their own PR.
+        if (!pr.isDraft && !same(pr.author, owner)) all.push(pr);
+      }
     }
   } catch (err) {
     await notify('flujo review-poll failed', message(err).slice(0, 300), 'critical');
@@ -94,6 +99,11 @@ export async function reviewPoll(opts: { dry?: boolean; now?: Date } = {}): Prom
   for (const pr of all) {
     const reason = needsReview(pr, owner);
     if (!reason) continue;
+    // GitHub allows one pending review per user and PR, so posting would fail until the owner submits or deletes it.
+    if (pr.reviews.some((r) => r.state === 'PENDING' && same(r.user.login, owner))) {
+      console.log(`${key(pr)} has an unsubmitted review of yours, skipped`);
+      continue;
+    }
     // A pending check never reaches the model: finalEvent would approve with CI still running.
     if (gates.get(pr) === 'wait') console.log(`${key(pr)} waits for CI (${reason})`);
     else reasons.set(pr, reason);

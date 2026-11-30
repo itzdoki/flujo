@@ -11,7 +11,7 @@ export type GhReview = { user: GhUser; state: string; body: string; commit_id: s
 export type GhComment = { user: GhUser; body: string; created_at: string; path?: string; line?: number | null };
 export type PrSnapshot = {
   repo: string; number: number; url: string; title: string; body: string; author: string;
-  base: string; head: string; headCommittedAt: string; mergeable: string;
+  base: string; head: string; headCommittedAt: string; mergeable: string; isDraft: boolean;
   commits: string[]; reviews: GhReview[]; comments: GhComment[]; checks: CiCheck[];
 };
 export type ReviewReason = 'never' | 'new-commits' | 'new-replies' | 'ci-green';

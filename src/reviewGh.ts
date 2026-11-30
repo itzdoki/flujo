@@ -29,9 +29,9 @@ export async function snapshot(org: string, repo: string, number: number): Promi
   const url = `https://github.com/${org}/${repo}/pull/${number}`;
   const api = `repos/${org}/${repo}`;
   const view = JSON.parse(
-    await exec('gh', ['pr', 'view', url, '--json', 'title,body,author,baseRefName,headRefOid,mergeable,commits']),
+    await exec('gh', ['pr', 'view', url, '--json', 'title,body,author,baseRefName,headRefOid,mergeable,isDraft,commits']),
   ) as {
-    title: string; body: string; author: { login: string }; baseRefName: string; headRefOid: string; mergeable: string;
+    title: string; body: string; author: { login: string }; baseRefName: string; headRefOid: string; mergeable: string; isDraft: boolean;
     commits: { oid: string; messageHeadline: string; committedDate: string }[];
   };
   const [reviews, issueComments, inlineComments] = await Promise.all([
@@ -48,7 +48,7 @@ export async function snapshot(org: string, repo: string, number: number): Promi
   }));
   return {
     repo, number, url, title: view.title, body: view.body, author: view.author.login, base: view.baseRefName,
-    head: view.headRefOid, headCommittedAt: view.commits.at(-1)?.committedDate ?? '', mergeable: view.mergeable,
+    head: view.headRefOid, headCommittedAt: view.commits.at(-1)?.committedDate ?? '', mergeable: view.mergeable, isDraft: view.isDraft,
     commits: view.commits.map((c) => `${c.oid.slice(0, 7)} ${c.messageHeadline}`),
     reviews: reviews.map((r) => ({ ...r, user: r.user ?? GHOST })), comments, checks,
   };

@@ -6,7 +6,7 @@ import { matchBatches, renderPrBlock } from './reviewPoll.ts';
 const user = (login: string, type = 'User') => ({ login, type });
 const pr: PrSnapshot = {
   repo: 'r', number: 1, url: 'u', title: 't', body: '', author: 'dev', base: 'main', head: 'h2',
-  headCommittedAt: '2026-01-01T09:00:00Z', mergeable: 'MERGEABLE', commits: ['h2 x'], checks: [],
+  headCommittedAt: '2026-01-01T09:00:00Z', mergeable: 'MERGEABLE', isDraft: false, commits: ['h2 x'], checks: [],
   reviews: [{ user: user('me'), state: 'COMMENTED', body: 'owner review', commit_id: 'h1', submitted_at: '2026-01-01T10:00:00Z' }],
   comments: [
     { user: user('dev'), body: 'before', created_at: '2026-01-01T09:30:00Z' },
