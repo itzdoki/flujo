@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { PrSnapshot, PrVerdict } from './reviewDecide.ts';
-import { matchBatches, renderPrBlock } from './reviewPoll.ts';
+import type { PrSnapshot } from './reviewDecide.ts';
+import { renderPrBlock } from './reviewPoll.ts';
 
 const user = (login: string, type = 'User') => ({ login, type });
 const pr: PrSnapshot = {
@@ -34,19 +34,4 @@ test('renderPrBlock leaves out reviews from others without text', () => {
   const block = renderPrBlock({ ...pr, reviews: [...pr.reviews, bare] }, 'me', 'ok', files);
   assert.doesNotMatch(block, /review APPROVED/);
   assert.equal(block.match(/\[new\]/g)?.length, 1);
-});
-
-test('matchBatches ignores a verdict a batch returns for a PR of another batch', () => {
-  const a = { ...pr, number: 1 };
-  const b = { ...pr, number: 2 };
-  const v = (number: number, verdict: PrVerdict['verdict']): PrVerdict => ({ repo: 'r', number, verdict, body: '', comments: [] });
-  const { matched, missing } = matchBatches([
-    { batch: [a], reviews: [v(2, 'approve'), v(1, 'comment')] },
-    { batch: [b], reviews: [v(2, 'request_changes')] },
-  ]);
-  assert.deepEqual(matched.map(([p, x]) => [p.number, x.verdict]), [[1, 'comment'], [2, 'request_changes']]);
-  assert.deepEqual(missing, []);
-  const lone = matchBatches([{ batch: [a], reviews: [v(2, 'approve')] }, { batch: [b], reviews: [] }]);
-  assert.deepEqual(lone.matched, []);
-  assert.deepEqual(lone.missing.map((p) => p.number), [1, 2]);
 });

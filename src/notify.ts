@@ -1,5 +1,8 @@
 import { sh } from './sh.ts';
 
+// Thrown after the failure was already notified, so the top-level handler does not notify it again.
+export class NotifiedError extends Error {}
+
 export type Urgency = 'low' | 'normal' | 'critical';
 
 // Desktop always; Slack only if a webhook is configured. A notification that fails is left in the journal and never stops the run.

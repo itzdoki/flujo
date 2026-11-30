@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { ENV_FILE } from './config.ts';
 import { withLock } from './lock.ts';
 import { PHASES, poll, runIssue, type Phase } from './pipeline.ts';
-import { notify } from './notify.ts';
+import { notify, NotifiedError } from './notify.ts';
 import { addLesson } from './prompts.ts';
 import { reviewPoll } from './reviewPoll.ts';
 import { Run, runId } from './run.ts';
@@ -103,5 +103,6 @@ main().catch(async (err: unknown) => {
   console.error(msg);
   process.exitCode = 1;
   // Usage errors show in the terminal; a crash during an unattended run sends a notification.
+  if (err instanceof NotifiedError) return;
   if (msg !== USAGE && !msg.endsWith(USAGE)) await notify('flujo crashed', msg.slice(0, 300), 'critical');
 });
