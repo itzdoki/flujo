@@ -2,7 +2,7 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, type StepName } from './config.ts';
 
-const STEPS: StepName[] = ['enrich', 'plan', 'implement', 'fix', 'review', 'release', 'qaNotes'];
+const STEPS: StepName[] = ['enrich', 'plan', 'implement', 'fix', 'review', 'release', 'qaNotes', 'prReview'];
 
 function lessonsFile(step: StepName): string {
   return join(ROOT, 'lessons', `${step}.md`);

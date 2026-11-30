@@ -11,6 +11,8 @@ export const RUNS_DIR = join(DATA_DIR, 'runs');
 export const ENV_FILE = join(homedir(), '.config', 'flujo', 'env');
 // Each user's repos live outside the flujo repo: see config/repos.example.json.
 export const REPOS_FILE = join(homedir(), '.config', 'flujo', 'repos.json');
+export const REVIEW_REPOS_DIR = join(DATA_DIR, 'review-repos');
+export const REVIEW_FILE = join(homedir(), '.config', 'flujo', 'review.json');
 export const CONVENTIONS_FILE = join(homedir(), '.config', 'flujo', 'conventions.md');
 
 export type RepoConfig = {
@@ -30,7 +32,7 @@ export type RepoConfig = {
 };
 
 // `reviewRecheck` uses the `review` prompt: only the model changes for the round that verifies the fixes.
-export type StepName = 'enrich' | 'plan' | 'implement' | 'fix' | 'review' | 'reviewRecheck' | 'release' | 'qaNotes';
+export type StepName = 'enrich' | 'plan' | 'implement' | 'fix' | 'review' | 'reviewRecheck' | 'release' | 'qaNotes' | 'prReview';
 
 export type StepConfig = { model: string; effort: string; timeoutMin: number };
 
@@ -54,6 +56,15 @@ export function config(): Config {
     cached = { ...base, repos };
   }
   return cached;
+}
+
+export type ReviewConfig = { org: string; authors: string[]; footer?: string };
+
+export function reviewConfig(): ReviewConfig {
+  if (!existsSync(REVIEW_FILE)) throw new Error(`review-poll needs ${REVIEW_FILE}`);
+  const c = JSON.parse(readFileSync(REVIEW_FILE, 'utf8')) as ReviewConfig;
+  if (!c.org || !c.authors?.length) throw new Error(`review-poll needs ${REVIEW_FILE}`);
+  return c;
 }
 
 export function repoConfig(name: string): RepoConfig {

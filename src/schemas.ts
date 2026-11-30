@@ -106,3 +106,18 @@ export function reviewSchema(repos: string[], taskIds: string[]): object {
 export const RELEASE = obj({ title: str, body: str });
 
 export const QA_NOTES = obj({ markdown: str });
+
+export function prReviewSchema(prs: { repo: string; number: number }[]): object {
+  return obj({
+    reviews: {
+      type: 'array',
+      items: obj({
+        repo: oneOf([...new Set(prs.map((p) => p.repo))]),
+        number: { type: 'integer' },
+        verdict: oneOf(['approve', 'request_changes', 'comment']),
+        body: str,
+        comments: { type: 'array', items: obj({ path: str, line: { type: 'integer', minimum: 1 }, body: str }) },
+      }),
+    },
+  });
+}
