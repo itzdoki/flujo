@@ -38,6 +38,9 @@ export type RunState = {
 };
 
 // Everything about a run lives in ~/.local/share/flujo/runs/<ISSUE>/ so it can be resumed and audited.
+// Issue ids are uppercase; review-poll run ids (review-YYYYMMDD-HH) are not.
+export const runId = (id?: string) => (id && !/^review-/i.test(id) ? id.toUpperCase() : id);
+
 export class Run {
   readonly dir: string;
   state: RunState;

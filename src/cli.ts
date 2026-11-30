@@ -6,7 +6,7 @@ import { PHASES, poll, runIssue, type Phase } from './pipeline.ts';
 import { notify } from './notify.ts';
 import { addLesson } from './prompts.ts';
 import { reviewPoll } from './reviewPoll.ts';
-import { Run } from './run.ts';
+import { Run, runId } from './run.ts';
 import { watch } from './watch.ts';
 
 if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
@@ -77,10 +77,10 @@ async function main(): Promise<void> {
       await withLock(() => reviewPoll({ dry: args.includes('--dry') }), 'review-lock');
       break;
     case 'status':
-      status(args[0]?.toUpperCase());
+      status(runId(args[0]));
       break;
     case 'watch': {
-      const id = args[0]?.toUpperCase();
+      const id = runId(args[0]);
       if (!id || id.startsWith('--')) throw new Error(USAGE);
       await watch(id, { once: args.includes('--once') });
       break;
