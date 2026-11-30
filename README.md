@@ -117,7 +117,7 @@ It reviews a PR when:
 
 CI decides how it reviews. While checks are still running it waits for the next hour. With failing checks it never approves: it leaves a comment instead. A request for changes is posted either way.
 
-All the PRs found in one pass are reviewed in a read-only model call, one verdict per PR. The model sees the diff, a checkout of the PR and the conversation, and replies new since your last review are marked `[new]`. Other open PRs of the same ticket (the ID in the title, like `ENG-123`) are given as context, so a PR is not judged without its siblings. The verdict is posted with your `gh` login as a review (approve, comment or request changes), with inline comments when they apply, and ends with a footer. If the PR moved while the model was working, it is left for the next hour.
+The PRs found in one pass are reviewed in read-only model calls, with PRs of the same ticket batched together, one verdict per PR. The model sees the diff, a checkout of the PR and the conversation, and replies new since your last review are marked `[new]`. Other open PRs of the same ticket (the ID in the title, like `ENG-123`) are given as context, so a PR is not judged without its siblings. The verdict is posted with your `gh` login as a review (approve, comment or request changes), with inline comments when they apply, and ends with a footer. If the PR moved while the model was working, it is left for the next hour.
 
 Setup: copy `config/review.example.json` to `~/.config/flujo/review.json` and fill in the GitHub org and the logins to review. Your own login is ignored. The footer is optional; the default is `_Automatic review by flujo: nobody is watching live._`:
 
