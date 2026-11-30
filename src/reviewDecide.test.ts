@@ -53,6 +53,10 @@ test('needsReview: nothing newer', () => {
 test('ciGate', () => {
   const now = new Date('2026-01-01T10:00:00Z');
   assert.equal(ciGate([], '2026-01-01T09:00:00Z', now), 'ok');
+  assert.equal(ciGate([], '2026-01-01T09:55:00Z', now), 'wait');
+  assert.equal(ciGate([], '2026-01-01T09:45:00Z', now), 'ok');
+  assert.equal(ciGate([check('cancel')], '2026-01-01T09:00:00Z', now), 'hold');
+  assert.equal(ciGate([check('skipping')], '2026-01-01T09:00:00Z', now), 'ok');
   assert.equal(ciGate([check('pass'), check('fail')], '2026-01-01T09:00:00Z', now), 'hold');
   assert.equal(ciGate([check('pending')], '2026-01-01T09:00:00Z', now), 'wait');
   assert.equal(ciGate([check('pending')], '2026-01-01T06:59:00Z', now), 'hold');

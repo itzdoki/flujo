@@ -3,6 +3,8 @@ import type { CiCheck } from './github.ts';
 export const FLUJO_MARK = '<!-- flujo:review -->';
 export const CI_HOLD_MARK = '<!-- flujo:ci-hold -->';
 export const CI_STALE_MS = 3 * 60 * 60_000;
+// Right after a push GitHub may not list the checks yet, so "no checks" on a fresh head is not green.
+export const CI_REGISTER_MS = 10 * 60_000;
 
 export type GhUser = { login: string; type: string };
 export type GhReview = { user: GhUser; state: string; body: string; commit_id: string; submitted_at: string };
@@ -46,7 +48,9 @@ export function needsReview(pr: PrSnapshot, owner: string): ReviewReason | undef
 
 export function ciGate(checks: CiCheck[], headCommittedAt: string, now: Date): CiGate {
   if (checks.some((c) => c.bucket === 'fail' || c.bucket === 'cancel')) return 'hold';
-  if (checks.some((c) => c.bucket === 'pending')) return now.getTime() - time(headCommittedAt) < CI_STALE_MS ? 'wait' : 'hold';
+  const age = now.getTime() - time(headCommittedAt);
+  if (checks.some((c) => c.bucket === 'pending')) return age < CI_STALE_MS ? 'wait' : 'hold';
+  if (!checks.length && age < CI_REGISTER_MS) return 'wait';
   return 'ok';
 }
 
