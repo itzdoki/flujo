@@ -39,18 +39,7 @@ export async function snapshot(org: string, repo: string, number: number): Promi
     ghList<Raw>(`${api}/issues/${number}/comments`),
     ghList<Raw>(`${api}/pulls/${number}/comments`),
   ]);
-  // gh exits 8 while checks are pending and fails with "no checks reported" when there are none; stdout is only JSON in the first case.
-  const res = await sh('gh', ['pr', 'checks', url, '--json', 'name,bucket,link']);
-  let checks: CiCheck[];
-  try {
-    checks = JSON.parse(res.stdout) as CiCheck[];
-  } catch {
-    // Only "no checks reported" means no checks; any other failure must not look like green CI.
-    if (!res.stderr.includes('no checks reported')) {
-      throw new Error(`gh pr checks ${url} → exit ${res.code}\n${(res.stderr || res.stdout).slice(-2000)}`);
-    }
-    checks = [];
-  }
+  const checks = await prChecks(org, repo, number);
   const comments: GhComment[] = [...issueComments, ...inlineComments].map((c) => ({
     user: c.user ?? GHOST,
     body: c.body,
@@ -63,6 +52,21 @@ export async function snapshot(org: string, repo: string, number: number): Promi
     commits: view.commits.map((c) => `${c.oid.slice(0, 7)} ${c.messageHeadline}`),
     reviews: reviews.map((r) => ({ ...r, user: r.user ?? GHOST })), comments, checks,
   };
+}
+
+export async function prChecks(org: string, repo: string, number: number): Promise<CiCheck[]> {
+  const url = `https://github.com/${org}/${repo}/pull/${number}`;
+  // gh exits 8 while checks are pending and fails with "no checks reported" when there are none; stdout is only JSON in the first case.
+  const res = await sh('gh', ['pr', 'checks', url, '--json', 'name,bucket,link']);
+  try {
+    return JSON.parse(res.stdout) as CiCheck[];
+  } catch {
+    // Only "no checks reported" means no checks; any other failure must not look like green CI.
+    if (!res.stderr.includes('no checks reported')) {
+      throw new Error(`gh pr checks ${url} → exit ${res.code}\n${(res.stderr || res.stdout).slice(-2000)}`);
+    }
+    return [];
+  }
 }
 
 export async function prHead(org: string, repo: string, number: number): Promise<string> {

@@ -5,6 +5,7 @@ import { withLock } from './lock.ts';
 import { PHASES, poll, runIssue, type Phase } from './pipeline.ts';
 import { notify } from './notify.ts';
 import { addLesson } from './prompts.ts';
+import { reviewPoll } from './reviewPoll.ts';
 import { Run } from './run.ts';
 import { watch } from './watch.ts';
 
@@ -13,12 +14,13 @@ if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 const USAGE = `usage:
   flujo run <ISSUE> [--until <phase>] [--fresh] [--issue-file <issue.json>]
   flujo poll
+  flujo review-poll [--dry]
   flujo status [ISSUE]
   flujo watch <ISSUE> [--once]
   flujo lesson <step> "<lesson>"
 
 phases: ${PHASES.join(', ')}
-steps: enrich, plan, implement, fix, review, release, qaNotes`;
+steps: enrich, plan, implement, fix, review, release, qaNotes, prReview`;
 
 function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(name);
@@ -70,6 +72,9 @@ async function main(): Promise<void> {
     }
     case 'poll':
       await withLock(poll);
+      break;
+    case 'review-poll':
+      await withLock(() => reviewPoll({ dry: args.includes('--dry') }), 'review-lock');
       break;
     case 'status':
       status(args[0]?.toUpperCase());
