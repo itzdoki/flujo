@@ -98,10 +98,45 @@ The only things it publishes: the branch, the draft PR, comments on the issue (q
 - `node src/cli.ts status [ENG-123]`: status of the runs and their log.
 - `node src/cli.ts watch ENG-123 [--once]`: shows a run as a table (step, model, duration, turns, cost) and refreshes every 5 seconds until it ends. `--once` prints it once.
 - `node src/cli.ts poll`: what the timer runs: takes the next pending issue from Linear. Only one flujo runs at a time; if another is running, it exits.
+- `node src/cli.ts review-poll [--dry]`: reviews other people's PRs (see [Reviewing other people's PRs](#reviewing-other-peoples-prs)).
 
 States: `running`, `blocked` (left questions; resumes when there is new activity on the issue), `paused` (usage limit; resumes on the next cycle), `stopped` (`--until`), `failed` (waits for a person) and `done`.
 
 Everything is kept in `~/.local/share/flujo/runs/<ISSUE>/`: the state, the log, the spec, the plan, the diffs, the review, the acceptance results and every model call with its prompt and cost (`calls/`).
+
+## Reviewing other people's PRs
+
+`node src/cli.ts review-poll` runs hourly (its own timer) and reviews the open, non-draft PRs of a list of teammates. It is separate from the issue flow and uses its own lock, so both can run at the same time.
+
+It reviews a PR when:
+
+- you have not reviewed it yet;
+- it has new commits since your last review;
+- someone else replied to your review or commented after it;
+- your last review was held for CI, and the checks are now green.
+
+CI decides how it reviews. While checks are still running it waits for the next hour. With failing checks it never approves: it leaves a comment instead. A request for changes is posted either way.
+
+All the PRs found in one pass are reviewed in a read-only model call, one verdict per PR. The model sees the diff, a checkout of the PR and the conversation, and replies new since your last review are marked `[new]`. Other open PRs of the same ticket (the ID in the title, like `ENG-123`) are given as context, so a PR is not judged without its siblings. The verdict is posted with your `gh` login as a review (approve, comment or request changes), with inline comments when they apply, and ends with a footer. If the PR moved while the model was working, it is left for the next hour.
+
+Setup: copy `config/review.example.json` to `~/.config/flujo/review.json` and fill in the GitHub org and the logins to review. Your own login is ignored. The footer is optional; the default is `_Automatic review by flujo: nobody is watching live._`:
+
+```json
+{ "org": "your-org", "authors": ["teammate-login"], "footer": "_Automatic review._" }
+```
+
+`node src/cli.ts review-poll --dry` does everything except posting: it prints what it would post. Do a `--dry` first.
+
+It uses its own clones, in `~/.local/share/flujo/review-repos`, and never touches your working copies. Each pass is a run called `review-<YYYYMMDD-HH>`, so its cost shows up in `flujo status`.
+
+What it never does: push, edit or merge anything, or review its own login's PRs or drafts. The only thing it publishes is the review.
+
+To enable it (this starts posting reviews, so try `--dry` and one manual run first):
+
+```bash
+ln -sf "$PWD"/systemd/flujo-review-poll.{service,timer} ~/.config/systemd/user/
+systemctl --user enable --now flujo-review-poll.timer
+```
 
 ## Every mistake is fixed once
 

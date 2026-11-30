@@ -1,0 +1,11 @@
+[Unit]
+Description=flujo: reviews other people's open PRs that need a review
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Work/flujo
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+ExecStart=/usr/bin/node src/cli.ts review-poll
+TimeoutStartSec=2h
+Nice=10
