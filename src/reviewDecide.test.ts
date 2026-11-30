@@ -98,3 +98,7 @@ test('foldComments', () => {
   assert.equal(foldComments('x', [{ path: 'a.ts', line: 3, body: 'y' }]), 'x\n\n- `a.ts:3` y');
   assert.equal(foldComments('x', []), 'x');
 });
+
+test('ciGate holds when the head commit date is unreadable', () => {
+  assert.equal(ciGate([], '', new Date()), 'hold');
+});

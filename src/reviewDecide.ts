@@ -49,6 +49,8 @@ export function needsReview(pr: PrSnapshot, owner: string): ReviewReason | undef
 export function ciGate(checks: CiCheck[], headCommittedAt: string, now: Date): CiGate {
   if (checks.some((c) => c.bucket === 'fail' || c.bucket === 'cancel')) return 'hold';
   const age = now.getTime() - time(headCommittedAt);
+  // An unreadable commit date can't prove the checks had time to register.
+  if (Number.isNaN(age)) return 'hold';
   if (checks.some((c) => c.bucket === 'pending')) return age < CI_STALE_MS ? 'wait' : 'hold';
   if (!checks.length && age < CI_REGISTER_MS) return 'wait';
   return 'ok';
